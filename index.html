@@ -55,17 +55,22 @@ async function get(path){
   return d.result.list;
 }
 const fmt=n=>n.toLocaleString("en-US",{maximumSignificantDigits:5});
+function when(start){
+  const tf=$("tf").value, day={weekday:"short",day:"numeric",month:"short"};
+  return tf==="D" ? new Date(start).toLocaleDateString("en-GB",{...day,timeZone:"UTC"})
+    : new Date(start+tf*60000).toLocaleString("en-GB",{...day,hour:"2-digit",minute:"2-digit"});
+}
 function ema(v,n){const k=2/(n+1);let p=v[0];return v.map(x=>p=x*k+p*(1-k))}
 function crossed(f,s){
   const n=f.length-1;
-  if(f[n]<=s[n]) return false;
-  return [n,n-1,n-2,n-3,n-4].some(i=>f[i-1]<=s[i-1]&&f[i]>s[i]);
+  if(f[n]<=s[n]) return 0;
+  return [n,n-1,n-2,n-3,n-4].find(i=>f[i-1]<=s[i-1]&&f[i]>s[i])||0;
 }
 function show(){
   const rows=hits.slice()
     .sort((a,b)=>b.vol-a.vol);
   $("list").innerHTML=rows.map(h=>`<a class="coin both" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=BYBIT:${encodeURIComponent(h.s)}">
-<div><b>${h.s.replace(/USDT$/,"")}/USDT</b><small class="tag">MACD cross</small></div>
+<div><b>${h.s.replace(/USDT$/,"")}/USDT</b><small class="tag">MACD cross</small><small>Crossed ${h.when}</small></div>
 <div class="right"><b>$${fmt(h.price)}</b><small class="exit">Exit +24%: $${fmt(h.price*1.24)}</small><small>${(h.vol/1e6).toFixed(1)}M volume</small></div></a>`).join("")
   ||(hits.length?"<p>No coins match this filter.</p>":"");
 }
@@ -86,7 +91,7 @@ async function scan(){
         if(c.length>=100){
           const slow=ema(c,26), line=ema(c,12).map((x,j)=>x-slow[j]);
           const h={s:t.symbol,price:+t.lastPrice,vol:+t.turnover24h,macd:crossed(line,ema(line,9))};
-          if(h.macd){hits.push(h);show()}
+          if(h.macd){h.when=when(+k.slice(1).reverse()[h.macd][0]);hits.push(h);show()}
         }
       }catch(e){failed++}
       $("bar").value=i+1;await wait(100);
