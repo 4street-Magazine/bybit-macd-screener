@@ -47,6 +47,7 @@ main>*{flex:none}
 header+p{margin:4px 0 8px;padding-bottom:8px}
 #status{margin:8px 0}
 main>p:last-of-type{margin:6px 0 0!important}
+#status:empty{display:none}
 </style>
 </head>
 <body>
@@ -119,7 +120,7 @@ async function scan(){
       }catch(e){failed++}
       $("bar").value=i+1;await wait(100);
     }
-    $("status").textContent=`${hits.length} signals from ${coins.length} coins at ${new Date().toLocaleTimeString()}.`+(failed?` ${failed} pairs failed to load, so scan again.`:"");
+    $("status").textContent="";
     if(!hits.length) $("list").innerHTML="<p>No fresh crosses. Try another timeframe.</p>";
   }catch(e){
     $("status").textContent=`Couldn’t reach Bybit (${e.message}). Check your connection or whether Bybit is blocked in your region.`;
