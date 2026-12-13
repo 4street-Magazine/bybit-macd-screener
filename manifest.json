@@ -1,0 +1,36 @@
+{
+  "name": "Wave Rider",
+  "short_name": "Wave Rider",
+  "description": "Spot trading Intelligence on Bybit",
+  "start_url": "./wave_rider.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0a24",
+  "theme_color": "#0d0a24",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
