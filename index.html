@@ -65,7 +65,7 @@ function show(){
   const rows=hits.slice()
     .sort((a,b)=>b.vol-a.vol);
   $("list").innerHTML=rows.map(h=>`<a class="coin both" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=BYBIT:${encodeURIComponent(h.s)}">
-<div><b>${h.s.replace(/USDT$/,"")}/USDT</b><small class="tag">MACD cross, above 200 MA</small></div>
+<div><b>${h.s.replace(/USDT$/,"")}/USDT</b><small class="tag">MACD cross</small></div>
 <div class="right"><b>$${fmt(h.price)}</b><small class="exit">Exit +24%: $${fmt(h.price*1.24)}</small><small>${(h.vol/1e6).toFixed(1)}M volume</small></div></a>`).join("")
   ||(hits.length?"<p>No coins match this filter.</p>":"");
 }
@@ -83,10 +83,10 @@ async function scan(){
       try{
         const k=await get(`kline?category=spot&symbol=${t.symbol}&interval=${$("tf").value}&limit=300`);
         const c=k.slice(1).reverse().map(x=>+x[4]);
-        if(c.length>=200){
+        if(c.length>=100){
           const slow=ema(c,26), line=ema(c,12).map((x,j)=>x-slow[j]);
-          const h={s:t.symbol,price:+t.lastPrice,vol:+t.turnover24h,macd:crossed(line,ema(line,9)),above:+t.lastPrice>c.slice(-200).reduce((a,b)=>a+b)/200};
-          if(h.macd&&h.above){hits.push(h);show()}
+          const h={s:t.symbol,price:+t.lastPrice,vol:+t.turnover24h,macd:crossed(line,ema(line,9))};
+          if(h.macd){hits.push(h);show()}
         }
       }catch(e){failed++}
       $("bar").value=i+1;await wait(100);
