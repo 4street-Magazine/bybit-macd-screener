@@ -4,37 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wave Rider</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2256%22%20height%3D%2256%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%221%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%236d28ff%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23ff2e93%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffb020%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2218%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M9%2045c8%200%209-17%2018-17s8%2011%2015%2011%208-13%2012-22%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2254%22%20cy%3D%2217%22%20r%3D%225%22%20fill%3D%22%232bf5c4%22/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
+:root{--ink:#14062e;--violet:#6d28ff;--pink:#ff2e93;--amber:#ffb020;--mint:#2bf5c4}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;color:#fff;font-family:system-ui,sans-serif;background:radial-gradient(90% 50% at 0 0,#6d28ffcc,transparent),radial-gradient(80% 45% at 100% 8%,#ff2e93aa,transparent),radial-gradient(90% 50% at 50% 110%,#0891b2aa,transparent),#14062e;background-attachment:fixed}
+body{margin:0;min-height:100vh;color:#fff;font-family:Sora,system-ui,sans-serif;
+background:radial-gradient(90% 50% at 0 0,#6d28ffcc,transparent),radial-gradient(80% 45% at 100% 8%,#ff2e93aa,transparent),radial-gradient(90% 50% at 50% 110%,#0891b2aa,transparent),var(--ink);background-attachment:fixed}
 main{max-width:720px;margin:auto;padding:28px 16px}
-header{display:flex;align-items:center;gap:14px}
-h1{margin:0;font-size:2.4rem;background:linear-gradient(100deg,#ffb020,#ff2e93,#a78bfa,#2bf5c4);-webkit-background-clip:text;background-clip:text;color:transparent}
-p{color:#d9ccff}
-select{width:100%;padding:13px;border-radius:14px;border:1px solid #fff3;background:#27104f;color:#fff;font-size:1rem}
-progress{width:100%;height:6px;accent-color:#2bf5c4}
-.coin{display:flex;justify-content:space-between;gap:12px;padding:16px;margin-top:10px;border-radius:18px;color:#fff;text-decoration:none;border:2px solid transparent;background:linear-gradient(#27104f,#27104f) padding-box,linear-gradient(100deg,#ffb020,#ff2e93,#2bf5c4) border-box}
-.coin small{display:block;margin-top:4px;color:#c4b5fd}
-.right{text-align:right}
-.coin .exit{color:#ffb020;font-weight:600}
+h1{font-size:clamp(2.2rem,10vw,3.8rem);line-height:1.05;margin:0 0 8px;font-weight:800;
+background:linear-gradient(100deg,var(--amber),var(--pink),#a78bfa,var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
+p{color:#d9ccff;margin:0 0 20px}
+button,select{font:600 1rem Sora,system-ui,sans-serif;border-radius:14px;padding:13px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;cursor:pointer}
+option{color:#000}
+#scan{width:100%;border:0;padding:17px;background:linear-gradient(100deg,var(--violet),var(--pink),#ff7a18);box-shadow:0 10px 30px #ff2e9366}
+#scan:disabled{opacity:.6}
+.row{display:flex;gap:10px;margin:12px 0}.row>*{flex:1;min-width:0}
+progress{width:100%;height:6px;accent-color:var(--mint)}
+.coin{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;margin-top:10px;border-radius:18px;text-decoration:none;color:#fff;background:#ffffff12;border:1px solid #ffffff22}
+.coin.both{background:linear-gradient(#27104f,#27104f) padding-box,linear-gradient(100deg,var(--amber),var(--pink),var(--mint)) border-box;border:2px solid transparent}
+.coin b{font-size:1.15rem}.coin small{display:block;color:#c4b5fd;margin-top:4px}
+.right{text-align:right}.tag{color:var(--mint);font-weight:600}
+header{display:flex;align-items:center;gap:14px;margin-bottom:14px}header h1{margin:0;font-size:clamp(2rem,9vw,3rem);letter-spacing:-.03em}header svg{flex:none;filter:drop-shadow(0 8px 20px #ff2e9366)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.coin .exit{color:var(--amber);font-weight:600}
 </style>
 </head>
 <body>
 <main>
-<header>
-<svg width="56" height="56" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#ff2e93"/><path d="M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="54" cy="17" r="5" fill="#2bf5c4"/></svg>
-<h1>Wave Rider</h1>
-</header>
+<header><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#6d28ff"/><stop offset=".55" stop-color="#ff2e93"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g)"/><path d="M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="54" cy="17" r="5" fill="#2bf5c4"/></svg><h1>Wave Rider</h1></header>
 <p>Spot trading Intelligence on Bybit</p>
-<select id="tf"><option value="D">1 day</option><option value="240">4 hours</option><option value="60">1 hour</option></select>
-<p id="status">Starting scan…</p>
-<progress id="bar" value="0" max="1"></progress>
+<div class="row">
+<select id="tf" aria-label="Timeframe"><option value="D">1 day</option><option value="240">4 hours</option><option value="60">1 hour</option></select>
+<select id="mode" hidden aria-label="Signal type"><option value="all">All signals</option><option value="both">Both crosses</option><option value="MACD">MACD cross</option><option value="EMA">EMA cross</option></select>
+</div>
+<button id="scan" hidden>Scan now</button>
+<p id="status" role="status" style="margin-top:14px">Starting scan…</p>
+<progress id="bar" value="0" max="1" aria-label="Scan progress"></progress>
 <div id="list"></div>
-<p><small>Not financial advice. Check the chart and set your risk before buying.</small></p>
+<p style="margin-top:24px;font-size:.8rem">Signals are not financial advice. Check the chart and set your risk before buying.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
-let timer, busy=false;
+let hits=[], timer;
 async function get(path){
   const r=await fetch("https://api.bybit.com/v5/market/"+path);
   if(!r.ok) throw Error("HTTP "+r.status);
@@ -42,23 +54,27 @@ async function get(path){
   if(d.retCode!==0) throw Error(d.retMsg);
   return d.result.list;
 }
-const fmt=n=>"$"+n.toLocaleString("en-US",{maximumSignificantDigits:5});
+const fmt=n=>n.toLocaleString("en-US",{maximumSignificantDigits:5});
 function ema(v,n){const k=2/(n+1);let p=v[0];return v.map(x=>p=x*k+p*(1-k))}
 function crossed(f,s){
   const n=f.length-1;
-  return f[n]>s[n] && [n,n-1].some(i=>f[i-1]<=s[i-1]&&f[i]>s[i]);
+  if(f[n]<=s[n]) return false;
+  return [n,n-1,n-2,n-3,n-4].some(i=>f[i-1]<=s[i-1]&&f[i]>s[i]);
 }
-function card(h){
-  return `<a class="coin" target="_blank" href="https://www.tradingview.com/chart/?symbol=BYBIT:${h.s}">
-  <div><b>${h.s.slice(0,-4)}/USDT</b><small>MACD + EMA</small></div>
-  <div class="right"><b>${fmt(h.price)}</b><small class="exit">Exit +24%: ${fmt(h.price*1.24)}</small><small>$${(h.vol/1e6).toFixed(1)}M volume</small></div></a>`;
+function show(){
+  const m=$("mode").value;
+  const rows=hits.filter(h=>m==="all"||(m==="both"?h.macd&&h.ema:m==="MACD"?h.macd:h.ema))
+    .sort((a,b)=>(b.macd&&b.ema)-(a.macd&&a.ema)||b.vol-a.vol);
+  $("list").innerHTML=rows.map(h=>`<a class="coin ${h.macd&&h.ema?"both":""}" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=BYBIT:${encodeURIComponent(h.s)}">
+<div><b>${h.s.replace(/USDT$/,"")}/USDT</b><small class="tag">${[h.macd&&"MACD",h.ema&&"EMA"].filter(Boolean).join(" + ")}</small></div>
+<div class="right"><b>$${fmt(h.price)}</b><small class="exit">Exit +24%: $${fmt(h.price*1.24)}</small><small>${(h.vol/1e6).toFixed(1)}M volume</small></div></a>`).join("")
+  ||(hits.length?"<p>No coins match this filter.</p>":"");
 }
 async function scan(){
-  if(busy) return;
-  busy=$("tf").disabled=true;
+  if($("scan").disabled) return;
   clearTimeout(timer);
-  $("list").innerHTML="";
-  let found=0, failed=0, message;
+  $("scan").disabled=$("tf").disabled=true;hits=[];show();
+  let failed=0;
   try{
     $("status").textContent="Loading pairs…";
     const coins=(await get("tickers?category=spot")).filter(t=>t.symbol.endsWith("USDT")&&+t.turnover24h>=1e6&&+t.lastPrice<1);
@@ -69,25 +85,23 @@ async function scan(){
         const k=await get(`kline?category=spot&symbol=${t.symbol}&interval=${$("tf").value}&limit=300`);
         const c=k.slice(1).reverse().map(x=>+x[4]);
         if(c.length>=100){
-          const slow=ema(c,26), macd=ema(c,12).map((x,j)=>x-slow[j]);
-          if(crossed(macd,ema(macd,9)) && crossed(ema(c,9),ema(c,21))){
-            found++;
-            $("list").innerHTML+=card({s:t.symbol,price:+t.lastPrice,vol:+t.turnover24h});
-          }
+          const slow=ema(c,26), line=ema(c,12).map((x,j)=>x-slow[j]);
+          const h={s:t.symbol,price:+t.lastPrice,vol:+t.turnover24h,macd:crossed(line,ema(line,9)),ema:crossed(ema(c,9),ema(c,21))};
+          if(h.macd&&h.ema){hits.push(h);show()}
         }
       }catch(e){failed++}
-      $("bar").value=i+1;
-      await wait(100);
+      $("bar").value=i+1;await wait(100);
     }
-    message=`${found} signals found at ${new Date().toLocaleTimeString()}.`+(failed?` ${failed} pairs failed to load.`:"");
+    $("status").textContent=`${hits.length} signals from ${coins.length} coins at ${new Date().toLocaleTimeString()}.`+(failed?` ${failed} pairs failed to load, so scan again.`:"");
+    if(!hits.length) $("list").innerHTML="<p>No fresh crosses. Try another timeframe.</p>";
   }catch(e){
-    message=`Couldn’t reach Bybit (${e.message}). Check your connection or regional access.`;
+    $("status").textContent=`Couldn’t reach Bybit (${e.message}). Check your connection or whether Bybit is blocked in your region.`;
   }
-  $("status").textContent=message+" Next scan in 15 minutes.";
-  busy=$("tf").disabled=false;
+  $("scan").disabled=$("tf").disabled=false;
+  $("status").textContent+=" Next auto scan in 15 minutes.";
   timer=setTimeout(scan,15*60*1000);
 }
-$("tf").onchange=scan;
+$("scan").onclick=scan;$("mode").onchange=show;$("tf").onchange=scan;
 scan();
 </script>
 </body>
