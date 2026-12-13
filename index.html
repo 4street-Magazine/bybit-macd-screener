@@ -63,7 +63,7 @@ main>p:last-of-type{margin:6px 0 0!important}
 <p id="status" role="status" style="margin-top:14px">Starting scan…</p>
 <progress id="bar" value="0" max="1" aria-label="Scan progress"></progress>
 <div id="list"></div>
-<p style="margin-top:24px;font-size:.8rem">Signals are not financial advice. Check the chart and set your risk before buying.</p>
+<p style="margin-top:24px;font-size:.8rem">© 2026 Decriver Technologies</p>
 </main>
 <script>
 const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -125,7 +125,6 @@ async function scan(){
     $("status").textContent=`Couldn’t reach Bybit (${e.message}). Check your connection or whether Bybit is blocked in your region.`;
   }
   $("scan").disabled=$("tf").disabled=false;
-  $("status").textContent+=" Next auto scan in 15 minutes.";
   timer=setTimeout(scan,15*60*1000);
 }
 $("scan").onclick=scan;$("mode").onchange=show;$("tf").onchange=scan;
