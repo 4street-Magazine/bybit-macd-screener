@@ -94,7 +94,7 @@ function crossed(f,s){
 function show(){
   $("nSig").textContent=hits.length;
   const rows=hits.filter(h=>h.s.includes($("q").value.trim().toUpperCase()))
-    .sort((a,b)=>b.vol-a.vol);
+    .sort((a,b)=>b.ts-a.ts||b.vol-a.vol);
   $("list").innerHTML=rows.map(h=>`<div class="coin">
 <div class="top"><i>${h.s.slice(0,1)}</i><b>${h.s.replace(/USDT$/,"")}/USDT</b><span>MACD cross</span></div>
 <dl><div><dt>Price</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Exit +24%</dt><dd class="exit">$${fmt(h.price*1.24)}</dd></div><div><dt>24h volume</dt><dd>$${(h.vol/1e6).toFixed(1)}M</dd></div></dl>
@@ -118,7 +118,7 @@ async function scan(){
         if(c.length>=100){
           const slow=ema(c,26), line=ema(c,12).map((x,j)=>x-slow[j]);
           const h={s:t.symbol,price:+t.lastPrice,vol:+t.turnover24h,macd:crossed(line,ema(line,9))};
-          if(h.macd){h.when=when(+k.slice(1).reverse()[h.macd][0]);hits.push(h);show()}
+          if(h.macd){h.ts=+k.slice(1).reverse()[h.macd][0];h.when=when(h.ts);hits.push(h);show()}
         }
       }catch(e){failed++}
       $("bar").value=i+1;await wait(100);
