@@ -36,7 +36,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(
 <p>Spot trading Intelligence on Bybit</p>
 <div class="row">
 <select id="tf" aria-label="Timeframe"><option value="D">1 day</option><option value="240">4 hours</option><option value="60">1 hour</option></select>
-<select id="mode" aria-label="Signal type"><option value="all">All signals</option><option value="both">Both crosses</option><option value="MACD">MACD cross</option><option value="EMA">EMA cross</option></select>
+<select id="mode" hidden aria-label="Signal type"><option value="all">All signals</option><option value="both">Both crosses</option><option value="MACD">MACD cross</option><option value="EMA">EMA cross</option></select>
 </div>
 <button id="scan" hidden>Scan now</button>
 <p id="status" role="status" style="margin-top:14px">Starting scan…</p>
@@ -67,7 +67,7 @@ function show(){
     .sort((a,b)=>(b.macd&&b.ema)-(a.macd&&a.ema)||b.vol-a.vol);
   $("list").innerHTML=rows.map(h=>`<a class="coin ${h.macd&&h.ema?"both":""}" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=BYBIT:${encodeURIComponent(h.s)}">
 <div><b>${h.s.replace(/USDT$/,"")}/USDT</b><small class="tag">${[h.macd&&"MACD",h.ema&&"EMA"].filter(Boolean).join(" + ")}</small></div>
-<div class="right"><b>${fmt(h.price)}</b><small class="exit">Exit +24%: ${fmt(h.price*1.24)}</small><small>${(h.vol/1e6).toFixed(1)}M volume</small></div></a>`).join("")
+<div class="right"><b>$${fmt(h.price)}</b><small class="exit">Exit +24%: $${fmt(h.price*1.24)}</small><small>${(h.vol/1e6).toFixed(1)}M volume</small></div></a>`).join("")
   ||(hits.length?"<p>No coins match this filter.</p>":"");
 }
 async function scan(){
@@ -87,7 +87,7 @@ async function scan(){
         if(c.length>=100){
           const slow=ema(c,26), line=ema(c,12).map((x,j)=>x-slow[j]);
           const h={s:t.symbol,price:+t.lastPrice,vol:+t.turnover24h,macd:crossed(line,ema(line,9)),ema:crossed(ema(c,9),ema(c,21))};
-          if(h.macd||h.ema){hits.push(h);show()}
+          if(h.macd&&h.ema){hits.push(h);show()}
         }
       }catch(e){failed++}
       $("bar").value=i+1;await wait(100);
