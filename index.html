@@ -92,7 +92,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <section id="backtest" hidden>
 <input id="bc" type="search" list="pairs" placeholder="Search coin, e.g. DOGE" aria-label="Search coin to backtest"><datalist id="pairs"></datalist>
 <button class="go" id="run">Run backtest</button>
-<div id="out"><p>Buys on a daily MACD cross when price is above the 200-day MA. Sells when MACD crosses back down. Includes 0.1% fee per side.</p></div>
+<div id="out"><p>Shows each MACD cross up above the 200-day MA and the highest price in the 30 days after it.</p></div>
 </section>
 <section id="calc" hidden>
 <input id="cc" type="search" list="sigs" placeholder="Signal coin" aria-label="Signal coin"><datalist id="sigs"></datalist>
@@ -101,7 +101,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 </section>
 <section id="market" hidden><p>Top 24h movers under $1</p><div id="movers"></div></section>
 <section id="guide" hidden>
-<div class="coin"><b>How to use the analytics</b><p>1. Home lists coins under $1 whose daily MACD crossed up in the last 5 closed candles and whose price is above the 200-day moving average. Newest crosses come first.</p><p>2. Check the chart yourself. Skip coins that have already run far since the cross.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below. In a Bear season, be extra careful or wait.</p><p>3. Backtest the coin to see how past crosses performed, including the losses.</p><p>4. Use Calculator for your 24% exit, and decide where you will cut a loss before you buy.</p><p>5. Trending shows what moved most in 24 hours. It is not a buy signal.</p></div>
+<div class="coin"><b>How to use the analytics</b><p>1. Home lists coins under $1 whose daily MACD crossed up in the last 5 closed candles and whose price is above the 200-day moving average. Newest crosses come first.</p><p>2. Check the chart yourself. Skip coins that have already run far since the cross.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below. In a Bear season, be extra careful or wait.</p><p>3. Backtest the coin to see the highest gain after past crosses. You may not sell at the high, and price can fall first.</p><p>4. Use Calculator for your 24% exit, and decide where you will cut a loss before you buy.</p><p>5. Trending shows what moved most in 24 hours. It is not a buy signal.</p></div>
 <div class="coin"><b>Disclaimer</b><p>TeQx is an information tool, not financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
 <p>© 2026 Decriver Technologies</p>
 </section>
@@ -189,7 +189,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll("main>section").forEach(x=>x.hidden=x.id!==b.dataset.t);
 });
-const tone=([k,v])=>k==="Profit"?"#2bf5c4":k!=="Win rate"&&String(v).endsWith("%")?(parseFloat(v)<0?"#ff6b8a":"#2bf5c4"):"#fff";
+const tone=([k,v])=>k==="Profit"||k.startsWith("Highest price")||k.startsWith("Rose")||v==="Yes"?"#2bf5c4":k!=="Win rate"&&String(v).endsWith("%")?(parseFloat(v)<0?"#ff6b8a":"#2bf5c4"):v==="No"?"#ff6b8a":"#fff";
 const box=rows=>`<div class="coin">${rows.map(r=>`<p class="kv"><span>${r[0]}</span><b style="color:${tone(r)}">${r[1]}</b></p>`).join("")}</div>`;
 $("run").onclick=async()=>{
   const coin=$("bc").value.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/USDT$/,"");
@@ -199,20 +199,18 @@ $("run").onclick=async()=>{
     const k=(await get(`kline?category=spot&symbol=${coin}USDT&interval=D&limit=1000`)).slice(1).reverse();
     if(k.length<201) throw Error("not enough history");
     const c=k.map(x=>+x[4]), slow=ema(c,26), m=ema(c,12).map((x,j)=>x-slow[j]), sig=ema(m,9);
-    let entry=0, at=0, peak=0, n=0, wins=0, total=1;
-    const trades=[], date=j=>new Date(+k[j][0]).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}), pc=r=>(r>1?"+":"")+((r-1)*100).toFixed(1)+"%";
+    const date=j=>new Date(+k[j][0]).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+    const trades=[];
     for(let i=199;i<c.length;i++){
       const ma=c.slice(i-199,i+1).reduce((a,b)=>a+b)/200;
-      if(!entry){ if(m[i-1]<=sig[i-1]&&m[i]>sig[i]&&c[i]>ma){entry=c[i];at=i;peak=c[i]} continue; }
-      peak=Math.max(peak,+k[i][2]);
-      if(m[i]<sig[i]){
-        const r=c[i]/entry*0.999*0.999;
-        trades.unshift([date(at),entry,date(i),c[i],"MACD cross down",pc(r),pc(peak/entry),i-at,peak]);
-        n++; total*=r; if(r>1) wins++; entry=0;
-      }
+      if(!(m[i-1]<=sig[i-1]&&m[i]>sig[i]&&c[i]>ma)) continue;
+      let at=i, peak=c[i];
+      for(let j=i+1;j<=Math.min(i+30,c.length-1);j++) if(+k[j][2]>peak){peak=+k[j][2];at=j}
+      trades.unshift({i,at,peak,gain:(peak/c[i]-1)*100,open:i+30>c.length-1});
     }
-    if(entry) trades.unshift([date(at),entry,"Still open",c[c.length-1],"Not sold yet",pc(c[c.length-1]/entry*0.999*0.999),pc(peak/entry),c.length-1-at,peak]);
-    $("out").innerHTML=box([["Days tested",c.length-199],["Closed trades",n],["Win rate",n?Math.round(wins/n*100)+"%":"–"],["Total return",((total-1)*100).toFixed(1)+"%"],["Buy and hold",((c[c.length-1]/c[199]-1)*100).toFixed(1)+"%"]])+trades.map(t=>`${box([["▲ Cross up · "+t[0],"$"+fmt(t[1])],[t[2]==="Still open"?"Still open · now":"▼ Cross down · "+t[2],"$"+fmt(t[3])],["Highest price","$"+fmt(t[8])],["Highest move",t[6]],["Days held",t[7]],["Move at exit (after fees)",t[5]]])}`).join("");
+    const avg=trades.reduce((a,t)=>a+t.gain,0)/(trades.length||1);
+    $("out").innerHTML=box([["Cross ups",trades.length],["Average highest gain",trades.length?"+"+avg.toFixed(1)+"%":"–"],["Rose after the signal",trades.filter(t=>t.gain>0).length+" of "+trades.length]])
+      +trades.map(t=>box([["▲ Cross up · "+date(t.i),"$"+fmt(c[t.i])],["Highest price · "+(t.at>t.i?date(t.at):"not higher yet"),"$"+fmt(t.peak)],["Gain"+(t.open?" so far":""),"+"+t.gain.toFixed(1)+"%"],["Did it rise?",t.gain>0?"Yes":"No"],["Days to high",t.at-t.i]])).join("");
   }catch(e){$("out").textContent=`Couldn’t test ${coin}: ${e.message}`}
 };
 $("cc").onfocus=()=>$("sigs").innerHTML=hits.map(h=>`<option value="${h.s.slice(0,-4)}">`).join("");
