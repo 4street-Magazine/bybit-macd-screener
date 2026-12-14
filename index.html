@@ -92,7 +92,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <section id="backtest" hidden>
 <input id="bc" type="search" list="pairs" placeholder="Search coin, e.g. DOGE" aria-label="Search coin to backtest"><datalist id="pairs"></datalist>
 <button class="go" id="run">Run backtest</button>
-<div id="out"><p>Buys on a daily MACD cross. Sells when MACD crosses back down. Includes 0.1% fee per side.</p></div>
+<div id="out"><p>Buys on a daily MACD cross when price is above the 200-day MA. Sells when MACD crosses back down. Includes 0.1% fee per side.</p></div>
 </section>
 <section id="calc" hidden>
 <input id="cc" type="search" list="sigs" placeholder="Signal coin" aria-label="Signal coin"><datalist id="sigs"></datalist>
@@ -101,7 +101,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 </section>
 <section id="market" hidden><p>Top 24h movers under $1</p><div id="movers"></div></section>
 <section id="guide" hidden>
-<div class="coin"><b>How to use the analytics</b><p>1. Home lists coins under $1 whose daily MACD crossed up in the last 5 closed candles. Newest crosses come first.</p><p>2. Check the chart yourself. Skip coins that have already run far since the cross.</p><p>3. Backtest the coin to see how past crosses performed, including the losses.</p><p>4. Use Calculator for your 24% exit, and decide where you will cut a loss before you buy.</p><p>5. Trending shows what moved most in 24 hours. It is not a buy signal.</p></div>
+<div class="coin"><b>How to use the analytics</b><p>1. Home lists coins under $1 whose daily MACD crossed up in the last 5 closed candles and whose price is above the 200-day moving average. Newest crosses come first.</p><p>2. Check the chart yourself. Skip coins that have already run far since the cross.</p><p>3. Backtest the coin to see how past crosses performed, including the losses.</p><p>4. Use Calculator for your 24% exit, and decide where you will cut a loss before you buy.</p><p>5. Trending shows what moved most in 24 hours. It is not a buy signal.</p></div>
 <div class="coin"><b>Disclaimer</b><p>TeQx is an information tool, not financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
 <p>© 2026 Decriver Technologies</p>
 </section>
@@ -156,9 +156,9 @@ async function scan(){
         if(c.length>=100){
           const slow=ema(c,26), line=ema(c,12).map((x,j)=>x-slow[j]);
           const h={s:t.symbol,price:+t.lastPrice,vol:+t.turnover24h,macd:crossed(line,ema(line,9))};
-          if(h.macd){h.ts=+k.slice(1).reverse()[h.macd][0];h.when=when(h.ts);hits.push(h);show()}
+          if(h.macd){h.ts=+k.slice(1).reverse()[h.macd][0];h.when=when(h.ts);h.ma=c.length>=200?c.slice(-200).reduce((a,b)=>a+b)/200:0;if(h.ma&&h.price>h.ma)hits.push(h);show()}
         }
-      }catch(e){failed++}
+      }catch(e){if(e!==0)failed++}
       $("bar").value=i+1;await wait(100);
     }
     $("status").textContent="";
@@ -196,12 +196,13 @@ $("run").onclick=async()=>{
   $("out").textContent="Testing…";
   try{
     const k=(await get(`kline?category=spot&symbol=${coin}USDT&interval=D&limit=1000`)).slice(1).reverse();
-    if(k.length<100) throw Error("not enough history");
+    if(k.length<201) throw Error("not enough history");
     const c=k.map(x=>+x[4]), slow=ema(c,26), m=ema(c,12).map((x,j)=>x-slow[j]), sig=ema(m,9);
     let entry=0, at=0, peak=0, n=0, wins=0, total=1;
     const trades=[], date=j=>new Date(+k[j][0]).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}), pc=r=>(r>1?"+":"")+((r-1)*100).toFixed(1)+"%";
-    for(let i=35;i<c.length;i++){
-      if(!entry){ if(m[i-1]<=sig[i-1]&&m[i]>sig[i]){entry=c[i];at=i;peak=c[i]} continue; }
+    for(let i=199;i<c.length;i++){
+      const ma=c.slice(i-199,i+1).reduce((a,b)=>a+b)/200;
+      if(!entry){ if(m[i-1]<=sig[i-1]&&m[i]>sig[i]&&c[i]>ma){entry=c[i];at=i;peak=c[i]} continue; }
       peak=Math.max(peak,+k[i][2]);
       if(m[i]<sig[i]){
         const r=c[i]/entry*0.999*0.999;
@@ -210,7 +211,7 @@ $("run").onclick=async()=>{
       }
     }
     if(entry) trades.unshift([date(at),entry,"Still open",c[c.length-1],"Not sold yet",pc(c[c.length-1]/entry*0.999*0.999),pc(peak/entry),c.length-1-at,peak]);
-    $("out").innerHTML=box([["Days tested",c.length],["Closed trades",n],["Win rate",n?Math.round(wins/n*100)+"%":"–"],["Total return",((total-1)*100).toFixed(1)+"%"],["Buy and hold",((c[c.length-1]/c[35]-1)*100).toFixed(1)+"%"]])+trades.map(t=>`${box([["▲ Cross up · "+t[0],"$"+fmt(t[1])],[t[2]==="Still open"?"Still open · now":"▼ Cross down · "+t[2],"$"+fmt(t[3])],["Highest price","$"+fmt(t[8])],["Highest move",t[6]],["Days held",t[7]],["Move at exit (after fees)",t[5]]])}`).join("");
+    $("out").innerHTML=box([["Days tested",c.length-199],["Closed trades",n],["Win rate",n?Math.round(wins/n*100)+"%":"–"],["Total return",((total-1)*100).toFixed(1)+"%"],["Buy and hold",((c[c.length-1]/c[199]-1)*100).toFixed(1)+"%"]])+trades.map(t=>`${box([["▲ Cross up · "+t[0],"$"+fmt(t[1])],[t[2]==="Still open"?"Still open · now":"▼ Cross down · "+t[2],"$"+fmt(t[3])],["Highest price","$"+fmt(t[8])],["Highest move",t[6]],["Days held",t[7]],["Move at exit (after fees)",t[5]]])}`).join("");
   }catch(e){$("out").textContent=`Couldn’t test ${coin}: ${e.message}`}
 };
 $("cc").onfocus=()=>$("sigs").innerHTML=hits.map(h=>`<option value="${h.s.slice(0,-4)}">`).join("");
@@ -235,5 +236,4 @@ document.querySelector("nav").addEventListener("click",market);
 setInterval(market,5000);
 </script>
 </body>
-  </html>
-  
+</html>
