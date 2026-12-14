@@ -1,7 +1,7 @@
 {
-  "name": "Wave Rider",
-  "short_name": "Wave Rider",
-  "description": "Spot trading Intelligence on Bybit",
+  "name": "TeQx",
+  "short_name": "TeQx",
+  "description": "Spot trading Intelligence",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
