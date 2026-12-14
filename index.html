@@ -80,7 +80,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <header><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#6d28ff"/><stop offset=".55" stop-color="#ff2e93"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g)"/><path d="M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="54" cy="17" r="5" fill="#2bf5c4"/></svg><h1>TeQx</h1></header>
 <p>Spot trading Intelligence</p>
 <section id="signals">
-<div class="stats"><div>Signals<b id="nSig">0</b></div><div>Coins to scan<b id="nAll">–</b></div><div>Target<b>+24%</b></div></div>
+<div class="stats"><div>Signals<b id="nSig">0</b></div><div>Coins to scan<b id="nAll">–</b></div><div>Season<b id="season">–</b></div></div>
 <input id="q" type="search" placeholder="Search coin" aria-label="Search coin">
 <select hidden id="tf" aria-label="Timeframe"><option value="D">1 day</option></select>
 <select id="mode" hidden aria-label="Signal type"><option value="all">All signals</option><option value="both">Both crosses</option><option value="MACD">MACD cross</option><option value="EMA">EMA cross</option></select>
@@ -101,7 +101,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 </section>
 <section id="market" hidden><p>Top 24h movers under $1</p><div id="movers"></div></section>
 <section id="guide" hidden>
-<div class="coin"><b>How to use the analytics</b><p>1. Home lists coins under $1 whose daily MACD crossed up in the last 5 closed candles and whose price is above the 200-day moving average. Newest crosses come first.</p><p>2. Check the chart yourself. Skip coins that have already run far since the cross.</p><p>3. Backtest the coin to see how past crosses performed, including the losses.</p><p>4. Use Calculator for your 24% exit, and decide where you will cut a loss before you buy.</p><p>5. Trending shows what moved most in 24 hours. It is not a buy signal.</p></div>
+<div class="coin"><b>How to use the analytics</b><p>1. Home lists coins under $1 whose daily MACD crossed up in the last 5 closed candles and whose price is above the 200-day moving average. Newest crosses come first.</p><p>2. Check the chart yourself. Skip coins that have already run far since the cross.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below. In a Bear season, be extra careful or wait.</p><p>3. Backtest the coin to see how past crosses performed, including the losses.</p><p>4. Use Calculator for your 24% exit, and decide where you will cut a loss before you buy.</p><p>5. Trending shows what moved most in 24 hours. It is not a buy signal.</p></div>
 <div class="coin"><b>Disclaimer</b><p>TeQx is an information tool, not financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
 <p>© 2026 Decriver Technologies</p>
 </section>
@@ -156,7 +156,7 @@ async function scan(){
         if(c.length>=100){
           const slow=ema(c,26), line=ema(c,12).map((x,j)=>x-slow[j]);
           const h={s:t.symbol,price:+t.lastPrice,vol:+t.turnover24h,macd:crossed(line,ema(line,9))};
-          if(h.macd){h.ts=+k.slice(1).reverse()[h.macd][0];h.when=when(h.ts);h.ma=c.length>=200?c.slice(-200).reduce((a,b)=>a+b)/200:0;if(h.ma&&h.price>h.ma)hits.push(h);show()}
+          if(h.macd){h.ts=+k.slice(1).reverse()[h.macd][0];h.when=when(h.ts);h.ma=c.length>=200?c.slice(-200).reduce((a,b)=>a+b)/200:0;const x=h.macd;if(h.ma&&h.price>h.ma&&x>=199&&c[x]>c.slice(x-199,x+1).reduce((a,b)=>a+b)/200)hits.push(h);show()}
         }
       }catch(e){if(e!==0)failed++}
       $("bar").value=i+1;await wait(100);
@@ -189,7 +189,8 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll("main>section").forEach(x=>x.hidden=x.id!==b.dataset.t);
 });
-const box=rows=>`<div class="coin">${rows.map(r=>`<p class="kv"><span>${r[0]}</span><b>${r[1]}</b></p>`).join("")}</div>`;
+const tone=([k,v])=>k==="Profit"?"#2bf5c4":k!=="Win rate"&&String(v).endsWith("%")?(parseFloat(v)<0?"#ff6b8a":"#2bf5c4"):"#fff";
+const box=rows=>`<div class="coin">${rows.map(r=>`<p class="kv"><span>${r[0]}</span><b style="color:${tone(r)}">${r[1]}</b></p>`).join("")}</div>`;
 $("run").onclick=async()=>{
   const coin=$("bc").value.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/USDT$/,"");
   if(!coin) return;
@@ -234,6 +235,14 @@ async function market(){
 }
 document.querySelector("nav").addEventListener("click",market);
 setInterval(market,5000);
+async function season(){
+  try{
+    const c=(await get("kline?category=spot&symbol=BTCUSDT&interval=D&limit=201")).slice(1).map(x=>+x[4]);
+    const bull=c[0]>c.reduce((a,b)=>a+b)/c.length;
+    $("season").textContent=bull?"Bull":"Bear";$("season").style.color=bull?"#2bf5c4":"#ff6b8a";
+  }catch(e){}
+}
+season();setInterval(season,15*60*1000);
 </script>
 </body>
 </html>
