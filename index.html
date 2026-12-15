@@ -67,6 +67,22 @@ nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;st
 input{-webkit-appearance:none;appearance:none;background-color:var(--panel)!important;color:#fff!important}
 input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-text-fill-color:#fff}
 .test{display:block;width:100%;margin-top:12px}
+.g h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:1rem;font-weight:600}
+.g h3 i{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,#6d28ff,var(--pink));font-style:normal;font-size:.8rem}
+.g ul{list-style:none;margin:8px 0 0;padding:0}
+.g li{position:relative;margin:7px 0;padding-left:18px;color:var(--muted);font-size:.82rem;line-height:1.6}
+.g li::before{content:"";position:absolute;left:2px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--pink)}
+.g li b{display:inline;font-size:inherit;color:#fff}
+.g .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g .duo .coin{padding:14px}
+.g .duo h3{font-size:.9rem}
+.g .buy{border-color:#2bf5c455}.g .buy li::before{background:var(--mint)}
+.g .sell{border-color:#ff6b8a55}.g .sell li::before{background:var(--red)}
+.g .warn{border-color:#ffbd4566}.g .warn li::before{background:var(--amber)}
+.g .tag{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:20px;font-size:.68rem;font-weight:600}
+.g .buy .tag{background:#2bf5c41f;color:var(--mint)}.g .sell .tag{background:#ff6b8a1f;color:var(--red)}
+.g .fine{margin:4px 0 12px;text-align:center;font-size:.7rem}
+@media(max-width:480px){.g .duo{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -91,10 +107,37 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <input id="amt" type="number" inputmode="decimal" placeholder="Amount in USDT" aria-label="Amount in USDT">
 <div id="res"></div>
 </section>
-<section id="guide" hidden>
-<div class="coin"><b>How to use the analytics</b><p>Home scans coins with at least $1M in 24h volume, using the last 5 closed daily candles.</p><p>Buy signals: MACD crossed up and price is above the 200-day moving average.</p><p>Sell signals: MACD crossed down and price is below the 200-day average. Use it for a margin short, with the Potential Exit below the signal price. Shorts carry borrow interest and liquidation risk, and the calculator does not include interest.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below.</p><p>Potential Exit is based on the coin’s average move in the 30 days after past signals. It may not be reached. Backtest shows what happened in the 30 days after past signals. Decide where you will cut a loss before you buy. Trending is not a buy signal.</p></div>
-<div class="coin"><b>Disclaimer</b><p>TeQx is an information tool, not financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
-<p>© 2026 Decriver Technologies</p>
+<section id="guide" class="g" hidden>
+<div class="coin"><h3><i>1</i>What Home shows</h3><ul>
+<li>Coins with <b>at least $1M</b> traded in the last 24 hours</li>
+<li>Signals from the <b>last 5 closed daily candles</b></li>
+<li><b>Season</b> shows the overall market mood, Bull or Bear, based on Bitcoin’s trend</li>
+<li>The list refreshes automatically every 15 minutes</li></ul></div>
+<div class="duo">
+<div class="coin buy"><span class="tag">Buy signal</span><h3>Going long</h3><ul>
+<li>Our analysis points to a <b>possible rise</b></li>
+<li>The trend is on your side</li>
+<li>Potential Exit is above the signal price</li></ul></div>
+<div class="coin sell"><span class="tag">Sell signal</span><h3>Going short</h3><ul>
+<li>Our analysis points to a <b>possible fall</b></li>
+<li>The trend is on your side</li>
+<li>Potential Exit is below the signal price</li>
+<li>Needs a margin short</li></ul></div></div>
+<div class="coin"><h3><i>2</i>Reading a signal card</h3><ul>
+<li><b>Price</b> is the live price of the coin</li>
+<li><b>Potential Exit</b> is based on the coin’s average move in the 30 days after past signals. It may not be reached</li>
+<li><b>Active from</b> shows the day the signal appeared and the price on that day</li></ul></div>
+<div class="coin"><h3><i>3</i>Backtest and Calculator</h3><ul>
+<li><b>Backtest</b> shows what happened in the 30 days after each past signal, as far back as about 3 years</li>
+<li><b>Move</b> is the best price reached within 30 days of the signal</li>
+<li><b>Calculator</b> turns your USDT amount into the profit if the Potential Exit is reached, after 0.1% fees on each side</li></ul></div>
+<div class="coin warn"><h3><i>!</i>Trade safely</h3><ul>
+<li>Decide where you will <b>cut a loss</b> before you buy</li>
+<li>Trending is <b>not</b> a buy signal</li>
+<li>Shorts carry <b>borrow interest</b> and <b>liquidation risk</b>, and the calculator does not include interest</li>
+<li>Past signals do not guarantee future results</li></ul></div>
+<div class="coin"><h3>Disclaimer</h3><p>TeQx is an information tool, not financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
+<p class="fine">© 2026 Decriver Technologies</p>
 </section>
 <nav><button data-t="signals" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/></svg>Home</button><button data-t="market"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Trending</button><button data-t="backtest"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M4 4v4h4M12 8v4l3 2"/></svg>Backtest</button><button data-t="calc"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>Calculator</button><button data-t="guide"><svg viewBox="0 0 24 24"><path d="M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1zm0 0v13"/></svg>Guide</button></nav>
 </main>
@@ -129,7 +172,7 @@ function prep(k){
   const ma=c.map((x,i)=>{sum+=x;if(i>=200)sum-=c[i-200];return i>=199?sum/200:null});
   return {c,m,sig,ma};
 }
-// True when candle i is a fresh cross on the right side of the 200-day MA
+// True when candle i is a fresh signal
 function signal(d,i,dir){
   if(i<199) return false;
   const {c,m,sig,ma}=d;
@@ -142,7 +185,7 @@ function show(){
   $("list").innerHTML=hits.filter(h=>h.s.includes(q)).sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>{const buy=h.side==="buy";return `<div class="coin">
 <div class="top"><i>${h.s.slice(0,1)}</i><b>${h.s.slice(0,-4)}/USDT</b><span class="${h.side}">${buy?"Buy signal":"Sell signal"}</span></div>
 <dl><div><dt>Price</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Potential Exit</dt><dd class="exit">${h.avg===null?"No history":"$"+fmt(h.entry*(1+h.avg/100))}</dd></div><div><dt>24h volume</dt><dd>$${(h.vol/1e6).toFixed(1)}M</dd></div></dl>
-<footer><small>Crossed ${new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})} at $${fmt(h.entry)}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run backtest</button></div>`}).join("")
+<footer><small>Active from ${new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})} at $${fmt(h.entry)}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run backtest</button></div>`}).join("")
   ||(busy?"":`<p>${hits.length?"No coin matches your search.":"No fresh signals right now."}</p>`);
 }
 async function scan(){
@@ -163,7 +206,7 @@ async function scan(){
         const k=await candles(t.symbol,400), d=prep(k), n=k.length-1, price=+t.lastPrice;
         for(const dir of ["buy","sell"]){
           const up=dir==="buy";
-          // the cross must still hold today and price must still be on the same side of the MA
+          // the signal must still hold today
           if(n<199||(up?d.m[n]<=d.sig[n]||price<=d.ma[n]:d.m[n]>=d.sig[n]||price>=d.ma[n])) continue;
           const x=[n,n-1,n-2,n-3,n-4].find(j=>signal(d,j,dir));
           if(x===undefined) continue;
@@ -226,15 +269,15 @@ async function backtest(auto){
     const green="var(--mint)", red="var(--red)";
     const summary=up=>{
       const t=trades.filter(x=>x.up===up), avg=average(trades,up);
-      return [[up?"Cross ups":"Cross downs",t.length],
-        ["Average move",avg===null?"–":pct(avg),avg===null?"":green],
+      return [[up?"Buy signals":"Sell signals",t.length],
+        ["Average move",avg===null?"–":pct(Math.abs(avg)),avg===null?"":green],
         [up?"Rose after the signal":"Fell after the signal",t.filter(x=>x.move!==0).length+" of "+t.length,green]];
     };
     $("out").innerHTML=box(summary(true))+box(summary(false))
       +trades.map(t=>{const c=green;return box([
-        [(t.up?"▲ Cross up · ":"▼ Cross down · ")+day(k[t.i][0]),"$"+fmt(d.c[t.i])],
+        [(t.up?"▲ Buy signal · ":"▼ Sell signal · ")+day(k[t.i][0]),"$"+fmt(d.c[t.i])],
         [(t.up?"Highest price · ":"Lowest price · ")+(t.at>t.i?day((k[t.at]||live)[0]):t.up?"not higher yet":"not lower yet"),"$"+fmt(t.best),c],
-        [(t.up?"Gain":"Drop")+(t.open?" so far":""),pct(t.move),c],
+        ["Move"+(t.open?" so far":""),pct(Math.abs(t.move)),c],
         [t.up?"Did it rise?":"Did it fall?",t.move!==0?"Yes":"No",t.move!==0?c:""],
         [t.up?"Days to highest price":"Days to lowest price",t.at-t.i]])}).join("");
     if(auto) $("backtest").scrollTop=top;
