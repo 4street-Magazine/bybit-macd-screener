@@ -7,109 +7,81 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0d0a24">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2256%22%20height%3D%2256%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%221%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%236d28ff%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23ff2e93%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffb020%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2218%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M9%2045c8%200%209-17%2018-17s8%2011%2015%2011%208-13%2012-22%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2254%22%20cy%3D%2217%22%20r%3D%225%22%20fill%3D%22%232bf5c4%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2218%22%20fill%3D%22%23ff2e93%22/%3E%3Cpath%20d%3D%22M9%2045c8%200%209-17%2018-17s8%2011%2015%2011%208-13%2012-22%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#0d0a24;--panel:#17133a;--line:#2e2862;--muted:#a9a3d1;--pink:#ff2e93;--amber:#ffbd45;--mint:#2bf5c4}
+:root{color-scheme:dark;--ink:#0d0a24;--panel:#17133a;--muted:#a9a3d1;--pink:#ff2e93;--mint:#2bf5c4;--red:#ff6b8a;--amber:#ffbd45}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--ink);color:#fff;font-family:Sora,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+html,body{height:100%}
+body{margin:0;overflow:hidden;color:#fff;font-family:Sora,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:radial-gradient(70% 40% at 0 0,#6d28ff55,transparent),radial-gradient(60% 35% at 100% 0,#ff2e9333,transparent),var(--ink)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#6d28ff,var(--pink),var(--amber),var(--mint))}
-main{max-width:760px;margin:auto;padding:32px 16px}
-header{display:flex;align-items:center;gap:12px}header svg{width:44px;height:44px;flex:none}
-h1{margin:0;font-size:1.7rem;letter-spacing:-.02em}
+main{max-width:760px;height:100%;margin:auto;padding:16px 16px 8px;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px}header svg{width:44px;height:44px}
+h1{margin:0;font-size:1.7rem}
 p{color:var(--muted);font-size:.85rem;line-height:1.6}
-header+p{margin:8px 0 24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
-select{font:600 .9rem Sora,system-ui,sans-serif;color:#fff;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
-select:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-progress{width:100%;height:4px;accent-color:var(--pink);margin-bottom:8px}
-.coin{display:flex;justify-content:space-between;gap:12px;padding:16px;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:#fff;text-decoration:none}
-.coin:hover{border-color:var(--pink)}
-.coin b{font-size:1.05rem;font-weight:600}
-.coin small{display:block;margin-top:6px;color:var(--muted);font-size:.75rem}
-.coin .tag{color:var(--mint)}
-.coin .exit{color:var(--amber);font-size:.85rem;font-weight:600}
-.right{text-align:right}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:var(--panel);border-radius:10px}
-.tabs button{font:600 .85rem Sora,system-ui,sans-serif;padding:10px;border:0;border-radius:7px;background:none;color:var(--muted)}
-.tabs .on{background:linear-gradient(100deg,#6d28ff,var(--pink));color:#fff}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-.stats div{padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:.7rem}
+header+p{margin:4px 0 8px;padding-bottom:8px;border-bottom:1px solid #2e2862}
+section{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+section[hidden]{display:none}
+#list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#backtest,#calc,#market,#guide{overflow-y:auto}
+section>*{flex:none}
+section>#list{flex:1}
+#status{margin:0}#status:empty{display:none}
+progress{width:100%;height:4px;accent-color:var(--pink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div,.coin,input{background:linear-gradient(160deg,#ffffff12,#ffffff05);border:1px solid #ffffff1a;border-radius:16px}
+.stats div{padding:12px;color:var(--muted);font-size:.7rem}
 .stats b{display:block;margin-top:4px;color:#fff;font-size:1.3rem}
-input{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:#fff;font:inherit;font-size:1rem}
-.coin{display:block}
-.top{display:flex;align-items:center;gap:10px}
-.top i{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#6d28ff,var(--pink));font-style:normal;font-weight:600}
-.top span{margin-left:auto;padding:4px 10px;border-radius:20px;background:#2bf5c41f;color:var(--mint);font-size:.7rem}
+input{width:100%;padding:12px;font:inherit;font-size:1rem;color:#fff;-webkit-appearance:none;appearance:none;background-color:var(--panel)}
+input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-text-fill-color:#fff}
+button{font:600 .85rem Sora,system-ui,sans-serif;padding:10px;border:0;border-radius:8px;background:none;color:var(--muted)}
+nav button.on,.go{background:linear-gradient(100deg,#6d28ff,var(--pink));color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.coin{padding:16px;margin-bottom:8px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tag{font-size:.75rem}
 dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 dt{color:var(--muted);font-size:.7rem}dd{margin:4px 0 0;font-weight:600;font-size:.9rem;overflow-wrap:anywhere}
-footer{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px}
-html,body{height:100%}body{min-height:0;overflow:hidden}
-main{height:100%;display:flex;flex-direction:column;padding-top:16px;padding-bottom:8px}
-main>*{flex:none}
-#list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-header+p{margin:4px 0 8px;padding-bottom:8px}
-#status{margin:8px 0}
-main>p:last-of-type{margin:6px 0 0!important}
-#status:empty{display:none}
-main>section{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
-main>section[hidden]{display:none}
-#backtest,#calc{overflow-y:auto}
-.kv{display:flex;justify-content:space-between;margin:10px 0}.kv b{color:#fff}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-top:8px;background:var(--panel);border-radius:12px}
-nav button,.go{font:600 .85rem Sora,system-ui,sans-serif;padding:12px;border:0;border-radius:8px;background:none;color:var(--muted)}
-nav .on,.go{background:linear-gradient(100deg,#6d28ff,var(--pink));color:#fff}
-#out{flex:none}
-body{background:radial-gradient(70% 40% at 0 0,#6d28ff55,transparent),radial-gradient(60% 35% at 100% 0,#ff2e9333,transparent),var(--ink)}
-.coin,.stats div,input{background:linear-gradient(160deg,#ffffff12,#ffffff05);border:1px solid #ffffff1a;border-radius:16px}
-.coin{box-shadow:0 8px 24px #0006}
-.stats div:first-child{background:linear-gradient(135deg,#6d28ffaa,#ff2e9366)}
-#market,#watch{overflow-y:auto}
-nav{grid-template-columns:repeat(5,1fr);border:1px solid #ffffff1a;border-radius:18px}
-nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;font-size:.62rem;border-radius:13px}
-nav svg{width:20px;height:20px}
-.rm{background:none;border:0;color:var(--muted);font-size:1.2rem;padding:0 4px}
-#guide{overflow-y:auto}
-#guide .coin{flex:none;margin:0}
-:root{color-scheme:dark}
-input{-webkit-appearance:none;appearance:none;background-color:var(--panel)!important;color:#fff!important}
-input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-text-fill-color:#fff}
+small{color:var(--muted)}
+.kv{display:flex;justify-content:space-between;gap:12px;margin:10px 0}.kv b{color:#fff;text-align:right}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px;margin-top:8px;background:var(--panel);border:1px solid #ffffff1a;border-radius:18px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;font-size:.62rem}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
 <main>
-<header><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#6d28ff"/><stop offset=".55" stop-color="#ff2e93"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g)"/><path d="M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="54" cy="17" r="5" fill="#2bf5c4"/></svg><h1>TeQx</h1></header>
+<header><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#6d28ff"/><stop offset=".55" stop-color="#ff2e93"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g)"/><path d="M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="54" cy="17" r="5" fill="#2bf5c4"/></svg><h1>TeQx</h1></header>
 <p>Spot trading Intelligence</p>
 <section id="signals">
 <div class="stats"><div>Signals<b id="nSig">0</b></div><div>Coins to scan<b id="nAll">–</b></div><div>Season<b id="season">–</b></div></div>
 <input id="q" type="search" placeholder="Search coin" aria-label="Search coin">
-<select hidden id="tf" aria-label="Timeframe"><option value="D">1 day</option></select>
-<select id="mode" hidden aria-label="Signal type"><option value="all">All signals</option><option value="both">Both crosses</option><option value="MACD">MACD cross</option><option value="EMA">EMA cross</option></select>
-<button id="scan" hidden>Scan now</button>
-<p id="status" role="status" style="margin-top:14px">Starting scan…</p>
+<p id="status" role="status">Starting scan…</p>
 <progress id="bar" value="0" max="1" aria-label="Scan progress"></progress>
 <div id="list"></div>
 </section>
+<section id="market" hidden><p>Top 24h movers under $1</p><div id="movers"></div></section>
 <section id="backtest" hidden>
 <input id="bc" type="search" list="pairs" placeholder="Search coin, e.g. DOGE" aria-label="Search coin to backtest"><datalist id="pairs"></datalist>
 <button class="go" id="run">Run backtest</button>
-<div id="out"><p>Shows each MACD cross up above the 200-day MA and the highest price in the 30 days after it.</p></div>
+<div id="out"><p>Tests up to about 3 years of daily signals, depending on how long the coin has been listed.</p></div>
 </section>
 <section id="calc" hidden>
-<input id="cc" type="search" list="sigs" placeholder="Signal coin" aria-label="Signal coin"><datalist id="sigs"></datalist>
+<input id="cc" type="search" list="sigs" placeholder="Buy signal coin" aria-label="Buy signal coin"><datalist id="sigs"></datalist>
 <input id="amt" type="number" inputmode="decimal" placeholder="Amount in USDT" aria-label="Amount in USDT">
 <div id="res"></div>
 </section>
-<section id="market" hidden><p>Top 24h movers under $1</p><div id="movers"></div></section>
 <section id="guide" hidden>
-<div class="coin"><b>How to use the analytics</b><p>1. Home lists coins under $1 whose daily MACD crossed up in the last 5 closed candles and whose price is above the 200-day moving average. Newest crosses come first.</p><p>2. Check the chart yourself. Skip coins that have already run far since the cross.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below. In a Bear season, be extra careful or wait.</p><p>3. Backtest the coin to see the highest gain after past crosses. You may not sell at the high, and price can fall first.</p><p>4. Use Calculator for your 24% exit, and decide where you will cut a loss before you buy.</p><p>5. Trending shows what moved most in 24 hours. It is not a buy signal.</p></div>
+<div class="coin"><b>How to use the analytics</b><p>Home scans coins under $1 with at least $1M in 24h volume, using the last 5 closed daily candles.</p><p>Buy signals: MACD crossed up and price is above the 200-day moving average.</p><p>Sell signals: MACD crossed down and price is below the 200-day average. On spot, use it to exit a coin you hold or to stay out.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below.</p><p>Backtest shows what happened in the 30 days after past signals. Decide where you will cut a loss before you buy. Trending is not a buy signal.</p></div>
 <div class="coin"><b>Disclaimer</b><p>TeQx is an information tool, not financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
 <p>© 2026 Decriver Technologies</p>
 </section>
-<nav><button data-t="signals" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-6 4 3 8-9"/></svg>Home</button><button data-t="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Trending</button><button data-t="backtest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6M4 4v4h4M12 8v4l3 2"/></svg>Backtest</button><button data-t="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>Calculator</button><button data-t="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1zm0 0v13"/></svg>Guide</button></nav>
+<nav><button data-t="signals" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/></svg>Home</button><button data-t="market"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Trending</button><button data-t="backtest"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M4 4v4h4M12 8v4l3 2"/></svg>Backtest</button><button data-t="calc"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>Calculator</button><button data-t="guide"><svg viewBox="0 0 24 24"><path d="M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1zm0 0v13"/></svg>Guide</button></nav>
 </main>
 <script>
 const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
-let hits=[], timer;
+const all=s=>document.querySelectorAll(s);
+let hits=[], busy=false;
 async function get(path){
   const r=await fetch("https://api.bybit.com/v5/market/"+path);
   if(!r.ok) throw Error("HTTP "+r.status);
@@ -117,66 +89,131 @@ async function get(path){
   if(d.retCode!==0) throw Error(d.retMsg);
   return d.result.list;
 }
-const fmt=n=>n.toLocaleString("en-US",{maximumSignificantDigits:5});
-function when(start){
-  const tf=$("tf").value, day={weekday:"short",day:"numeric",month:"short"};
-  return tf==="D" ? new Date(start).toLocaleDateString("en-GB",{...day,timeZone:"UTC"})
-    : new Date(start+tf*60000).toLocaleString("en-GB",{...day,hour:"2-digit",minute:"2-digit"});
+// Closed daily candles, oldest first. Bybit gives at most 1000 per request.
+async function candles(symbol,want){
+  const path=`kline?category=spot&symbol=${symbol}&interval=D&limit=1000`;
+  let page=await get(path), out=page.slice(1);
+  while(page.length===1000&&out.length<want){
+    page=await get(path+"&end="+(+out[out.length-1][0]-1));
+    out=out.concat(page);
+  }
+  return out.slice(0,want).reverse();
 }
+const fmt=n=>n.toLocaleString("en-US",{maximumSignificantDigits:5});
+const day=t=>new Date(+t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const pct=n=>(n>0?"+":"")+n.toFixed(1)+"%";
 function ema(v,n){const k=2/(n+1);let p=v[0];return v.map(x=>p=x*k+p*(1-k))}
-function crossed(f,s){
-  const n=f.length-1;
-  if(f[n]<=s[n]) return 0;
-  return [n,n-1,n-2,n-3,n-4].find(i=>f[i-1]<=s[i-1]&&f[i]>s[i])||0;
+function prep(k){
+  const c=k.map(x=>+x[4]), slow=ema(c,26), m=ema(c,12).map((x,j)=>x-slow[j]), sig=ema(m,9);
+  let sum=0;
+  const ma=c.map((x,i)=>{sum+=x;if(i>=200)sum-=c[i-200];return i>=199?sum/200:null});
+  return {c,m,sig,ma};
+}
+// True when candle i is a fresh cross on the right side of the 200-day MA
+function signal(d,i,dir){
+  if(i<199) return false;
+  const {c,m,sig,ma}=d;
+  return dir==="buy" ? m[i-1]<=sig[i-1]&&m[i]>sig[i]&&c[i]>ma[i]
+                     : m[i-1]>=sig[i-1]&&m[i]<sig[i]&&c[i]<ma[i];
 }
 function show(){
+  const q=$("q").value.trim().toUpperCase();
   $("nSig").textContent=hits.length;
-  const rows=hits.filter(h=>h.s.includes($("q").value.trim().toUpperCase()))
-    .sort((a,b)=>b.ts-a.ts||b.vol-a.vol);
-  $("list").innerHTML=rows.map(h=>`<div class="coin">
-<div class="top"><i>${h.s.slice(0,1)}</i><b>${h.s.replace(/USDT$/,"")}/USDT</b><span>MACD cross</span></div>
-<dl><div><dt>Price</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Exit +24%</dt><dd class="exit">$${fmt(h.price*1.24)}</dd></div><div><dt>24h volume</dt><dd>$${(h.vol/1e6).toFixed(1)}M</dd></div></dl>
-<footer><small>Crossed ${h.when}</small></footer></div>`).join("")
-  ||(hits.length?"<p>No coin matches your search.</p>":"");
+  $("list").innerHTML=hits.filter(h=>h.s.includes(q)).sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>{const buy=h.side==="buy";return `<div class="coin">
+<div class="top"><b>${h.s.slice(0,-4)}/USDT</b><span class="tag" style="color:${buy?"var(--mint)":"var(--red)"}">${buy?"Buy signal":"Sell signal"}</span></div>
+<dl><div><dt>Price now</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Signal close</dt><dd>$${fmt(h.entry)}</dd></div>${buy?`<div><dt>Exit +24%</dt><dd style="color:var(--amber)">$${fmt(h.entry*1.24)}</dd></div>`:`<div><dt>200-day MA</dt><dd>$${fmt(h.ma)}</dd></div>`}</dl>
+<small>Crossed ${day(h.ts)}. 24h volume $${(h.vol/1e6).toFixed(1)}M</small></div>`}).join("")
+  ||(busy?"":`<p>${hits.length?"No coin matches your search.":"No fresh signals right now."}</p>`);
 }
 async function scan(){
-  if($("scan").disabled) return;
-  clearTimeout(timer);
-  $("scan").disabled=$("tf").disabled=true;hits=[];show();
+  busy=true;
+  const found=[];
   let failed=0;
   try{
     $("status").textContent="Loading pairs…";
     const coins=(await get("tickers?category=spot")).filter(t=>t.symbol.endsWith("USDT")&&+t.turnover24h>=1e6&&+t.lastPrice<1);
+    hits=found;show();
     $("bar").max=coins.length||1;$("nAll").textContent=coins.length;
     for(const [i,t] of coins.entries()){
       $("status").textContent=`Scanning ${i+1} of ${coins.length}`;
       try{
-        const k=await get(`kline?category=spot&symbol=${t.symbol}&interval=${$("tf").value}&limit=300`);
-        const c=k.slice(1).reverse().map(x=>+x[4]);
-        if(c.length>=100){
-          const slow=ema(c,26), line=ema(c,12).map((x,j)=>x-slow[j]);
-          const h={s:t.symbol,price:+t.lastPrice,vol:+t.turnover24h,macd:crossed(line,ema(line,9))};
-          if(h.macd){h.ts=+k.slice(1).reverse()[h.macd][0];h.when=when(h.ts);h.ma=c.length>=200?c.slice(-200).reduce((a,b)=>a+b)/200:0;const x=h.macd;if(h.ma&&h.price>h.ma&&x>=199&&c[x]>c.slice(x-199,x+1).reduce((a,b)=>a+b)/200)hits.push(h);show()}
+        const k=await candles(t.symbol,400), d=prep(k), n=k.length-1, price=+t.lastPrice;
+        for(const dir of ["buy","sell"]){
+          const up=dir==="buy";
+          // the cross must still hold today and price must still be on the same side of the MA
+          if(n<199||(up?d.m[n]<=d.sig[n]||price<=d.ma[n]:d.m[n]>=d.sig[n]||price>=d.ma[n])) continue;
+          const x=[n,n-1,n-2,n-3,n-4].find(j=>signal(d,j,dir));
+          if(x===undefined) continue;
+          found.push({side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
+          show();
         }
-      }catch(e){if(e!==0)failed++}
-      $("bar").value=i+1;await wait(100);
+      }catch(e){failed++}
+      $("bar").value=i+1;await wait(120);
     }
-    $("status").textContent="";
-    if(!hits.length) $("list").innerHTML="<p>No fresh crosses. Try another timeframe.</p>";
+    $("status").textContent=failed?`${failed} of ${coins.length} coins couldn’t be loaded, so some signals may be missing.`:"";
   }catch(e){
     $("status").textContent=`Couldn’t reach Bybit (${e.message}). Check your connection or whether Bybit is blocked in your region.`;
   }
-  $("scan").disabled=$("tf").disabled=false;
-  timer=setTimeout(scan,15*60*1000);
+  busy=false;show();
+  setTimeout(scan,15*60*1000);
 }
-$("scan").onclick=scan;$("mode").onchange=show;$("tf").onchange=scan;
+const box=rows=>`<div class="coin">${rows.map(([a,b,col])=>`<p class="kv"><span>${a}</span><b style="color:${col||"#fff"}">${b}</b></p>`).join("")}</div>`;
+const col=n=>n<0?"var(--red)":"var(--mint)";
+async function backtest(){
+  const coin=$("bc").value.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/USDT$/,"");
+  if(!coin) return;
+  $("out").textContent="Testing…";
+  try{
+    const k=await candles(coin+"USDT",1300);
+    if(k.length<231) throw Error("not enough history");
+    const d=prep(k);
+    $("out").innerHTML=["buy","sell"].map(dir=>{
+    const up=dir==="buy", trades=[];
+    for(let i=199;i<k.length;i++){
+      if(!signal(d,i,dir)) continue;
+      const next=k.slice(i+1,i+31), p=d.c[i];
+      const high=(Math.max(p,...next.map(x=>+x[2]))/p-1)*100;
+      const low=(Math.min(p,...next.map(x=>+x[3]))/p-1)*100;
+      const end=next.length?(+next[next.length-1][4]/p-1)*100:0;
+      trades.unshift({i,p,high,low,end,open:next.length<30});
+    }
+    const done=trades.filter(t=>!t.open), n=done.length;
+    const avg=key=>n?pct(done.reduce((a,t)=>a+t[key],0)/n):"–";
+    const share=f=>n?`${done.filter(f).length} of ${n}`:"–";
+    return `<p>${coin} ${dir} signals, ${day(k[199][0])} to ${day(k[k.length-1][0])}. Totals use completed 30-day windows.</p>`
+      +box([["Signals",trades.length],
+        up?["Reached +24%",share(t=>t.high>=24)]:["Lower after 30 days",share(t=>t.end<0)],
+        up?["Higher after 30 days",share(t=>t.end>0)]:["Fell 24% or more",share(t=>t.low<=-24)],
+        ["Average highest",avg("high")],["Average lowest",avg("low")],["Average at day 30",avg("end")]])
+      +trades.map(t=>box([[(up?"▲ Cross up, ":"▼ Cross down, ")+day(k[t.i][0]),"$"+fmt(t.p),col(up?1:-1)],["Highest in 30 days",pct(t.high),col(t.high)],["Lowest in 30 days",pct(t.low),col(t.low)],[t.open?"So far":"At day 30",pct(t.end),col(t.end)]])).join("");
+    }).join("");
+  }catch(e){$("out").textContent=`Couldn’t test ${coin}: ${e.message}`}
+}
+$("run").onclick=$("bc").onchange=backtest;
 $("q").oninput=show;
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
-  if($("tf").disabled) return;
-  document.querySelector(".tabs .on").classList.remove("on");b.classList.add("on");
-  $("tf").value=b.dataset.v;scan();
+const buys=()=>hits.filter(h=>h.side==="buy");
+$("cc").onfocus=()=>$("sigs").innerHTML=buys().map(h=>`<option value="${h.s.slice(0,-4)}">`).join("");
+$("amt").oninput=$("cc").oninput=()=>{
+  const coin=$("cc").value.trim().toUpperCase(), a=+$("amt").value, h=buys().find(x=>x.s===coin+"USDT");
+  if(!coin||!(a>0)){$("res").innerHTML="";return}
+  if(!h){$("res").innerHTML="<p>That coin isn’t on the buy signal list.</p>";return}
+  // buys at the current price, with 0.1% fee on each side
+  const out=a*1.24*0.999*0.999;
+  $("res").innerHTML=box([["Entry price (now)","$"+fmt(h.price)],["Exit price +24%","$"+fmt(h.price*1.24)],["Exit amount if target hit","$"+fmt(out)],["Profit if target hit","$"+fmt(out-a)],["ROI after fees",((out/a-1)*100).toFixed(2)+"%"]]);
+};
+async function market(){
+  if(document.hidden||$("market").hidden) return;
+  try{
+    const top=(await get("tickers?category=spot")).filter(t=>t.symbol.endsWith("USDT")&&+t.lastPrice<1&&+t.turnover24h>=1e6).sort((a,b)=>b.price24hPcnt-a.price24hPcnt).slice(0,20);
+    $("movers").innerHTML=top.map(t=>box([[t.symbol.slice(0,-4)+"/USDT","$"+fmt(+t.lastPrice)],["24h",pct(t.price24hPcnt*100),col(+t.price24hPcnt)]])).join("");
+  }catch(e){$("movers").innerHTML="<p>Couldn’t reach Bybit.</p>"}
+}
+all("nav button").forEach(b=>b.onclick=()=>{
+  all("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  all("main>section").forEach(x=>x.hidden=x.id!==b.dataset.t);
+  market();
 });
-scan();
+setInterval(market,5000);
 setInterval(async()=>{
   if(!hits.length||document.hidden) return;
   try{
@@ -185,62 +222,15 @@ setInterval(async()=>{
     const top=$("list").scrollTop;show();$("list").scrollTop=top;
   }catch(e){}
 },5000);
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
-  document.querySelectorAll("main>section").forEach(x=>x.hidden=x.id!==b.dataset.t);
-});
-const tone=([k,v])=>k==="Profit"||k.startsWith("Highest price")||k.startsWith("Rose")||v==="Yes"?"#2bf5c4":k!=="Win rate"&&String(v).endsWith("%")?(parseFloat(v)<0?"#ff6b8a":"#2bf5c4"):v==="No"?"#ff6b8a":"#fff";
-const box=rows=>`<div class="coin">${rows.map(r=>`<p class="kv"><span>${r[0]}</span><b style="color:${tone(r)}">${r[1]}</b></p>`).join("")}</div>`;
-$("run").onclick=async()=>{
-  const coin=$("bc").value.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/USDT$/,"");
-  if(!coin) return;
-  $("out").textContent="Testing…";
-  try{
-    const k=(await get(`kline?category=spot&symbol=${coin}USDT&interval=D&limit=1000`)).slice(1).reverse();
-    if(k.length<201) throw Error("not enough history");
-    const c=k.map(x=>+x[4]), slow=ema(c,26), m=ema(c,12).map((x,j)=>x-slow[j]), sig=ema(m,9);
-    const date=j=>new Date(+k[j][0]).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
-    const trades=[];
-    for(let i=199;i<c.length;i++){
-      const ma=c.slice(i-199,i+1).reduce((a,b)=>a+b)/200;
-      if(!(m[i-1]<=sig[i-1]&&m[i]>sig[i]&&c[i]>ma)) continue;
-      let at=i, peak=c[i];
-      for(let j=i+1;j<=Math.min(i+30,c.length-1);j++) if(+k[j][2]>peak){peak=+k[j][2];at=j}
-      trades.unshift({i,at,peak,gain:(peak/c[i]-1)*100,open:i+30>c.length-1});
-    }
-    const avg=trades.reduce((a,t)=>a+t.gain,0)/(trades.length||1);
-    $("out").innerHTML=box([["Cross ups",trades.length],["Average highest gain",trades.length?"+"+avg.toFixed(1)+"%":"–"],["Rose after the signal",trades.filter(t=>t.gain>0).length+" of "+trades.length]])
-      +trades.map(t=>box([["▲ Cross up · "+date(t.i),"$"+fmt(c[t.i])],["Highest price · "+(t.at>t.i?date(t.at):"not higher yet"),"$"+fmt(t.peak)],["Gain"+(t.open?" so far":""),"+"+t.gain.toFixed(1)+"%"],["Did it rise?",t.gain>0?"Yes":"No"],["Days to high",t.at-t.i]])).join("");
-  }catch(e){$("out").textContent=`Couldn’t test ${coin}: ${e.message}`}
-};
-$("cc").onfocus=()=>$("sigs").innerHTML=hits.map(h=>`<option value="${h.s.slice(0,-4)}">`).join("");
-$("amt").oninput=$("cc").oninput=()=>{
-  const coin=$("cc").value.trim().toUpperCase(), a=+$("amt").value, h=hits.find(x=>x.s===coin+"USDT");
-  if(!coin||!(a>0)){$("res").innerHTML="";return}
-  if(!h){$("res").innerHTML="<p>That coin isn’t on the signal list.</p>";return}
-  const out=a*1.24*0.999*0.999;
-  $("res").innerHTML=box([["Entry price","$"+fmt(h.price)],["Exit price +24%","$"+fmt(h.price*1.24)],["Exit amount","$"+fmt(out)],["Profit","$"+fmt(out-a)],["ROI after fees",((out/a-1)*100).toFixed(2)+"%"]]);
-};
-get("tickers?category=spot").then(l=>$("pairs").innerHTML=l.filter(t=>t.symbol.endsWith("USDT")).map(t=>`<option value="${t.symbol.slice(0,-4)}">`).join("")).catch(()=>{});
-$("bc").onchange=()=>$("run").click();
-const row=(t,x="")=>{const ch=+t.price24hPcnt*100;return `<div class="coin"><p class="kv"><b>${t.symbol.slice(0,-4)}/USDT</b><b>$${fmt(+t.lastPrice)}</b></p><p class="kv"><span style="color:${ch<0?"#ff6b8a":"#2bf5c4"}">${ch>0?"+":""}${ch.toFixed(2)}%</span>${x}</p></div>`};
-async function market(){
-  if(document.hidden||$("market").hidden) return;
-  try{
-    const all=(await get("tickers?category=spot")).filter(t=>t.symbol.endsWith("USDT"));
-    $("movers").innerHTML=all.filter(t=>+t.lastPrice<1&&+t.turnover24h>=1e6).sort((a,b)=>b.price24hPcnt-a.price24hPcnt).slice(0,20).map(t=>row(t)).join("");
-  }catch(e){$("movers").innerHTML="<p>Couldn’t reach Bybit.</p>"}
-}
-document.querySelector("nav").addEventListener("click",market);
-setInterval(market,5000);
 async function season(){
   try{
-    const c=(await get("kline?category=spot&symbol=BTCUSDT&interval=D&limit=201")).slice(1).map(x=>+x[4]);
-    const bull=c[0]>c.reduce((a,b)=>a+b)/c.length;
-    $("season").textContent=bull?"Bull":"Bear";$("season").style.color=bull?"#2bf5c4":"#ff6b8a";
+    const c=(await candles("BTCUSDT",200)).map(x=>+x[4]);
+    const bull=c[c.length-1]>c.reduce((a,b)=>a+b)/c.length;
+    $("season").textContent=bull?"Bull":"Bear";$("season").style.color=bull?"var(--mint)":"var(--red)";
   }catch(e){}
 }
-season();setInterval(season,15*60*1000);
+get("tickers?category=spot").then(l=>$("pairs").innerHTML=l.filter(t=>t.symbol.endsWith("USDT")).map(t=>`<option value="${t.symbol.slice(0,-4)}">`).join("")).catch(()=>{});
+scan();season();setInterval(season,15*60*1000);
 </script>
 </body>
 </html>
