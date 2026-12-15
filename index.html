@@ -227,11 +227,11 @@ async function backtest(auto){
     const summary=up=>{
       const t=trades.filter(x=>x.up===up), avg=average(trades,up);
       return [[up?"Cross ups":"Cross downs",t.length],
-        ["Average move",avg===null?"–":pct(avg),avg===null?"":col(avg)],
-        [up?"Rose after the signal":"Fell after the signal",t.filter(x=>x.move!==0).length+" of "+t.length,up?green:red]];
+        ["Average move",avg===null?"–":pct(avg),avg===null?"":green],
+        [up?"Rose after the signal":"Fell after the signal",t.filter(x=>x.move!==0).length+" of "+t.length,green]];
     };
     $("out").innerHTML=box(summary(true))+box(summary(false))
-      +trades.map(t=>{const c=t.up?green:red;return box([
+      +trades.map(t=>{const c=green;return box([
         [(t.up?"▲ Cross up · ":"▼ Cross down · ")+day(k[t.i][0]),"$"+fmt(d.c[t.i])],
         [(t.up?"Highest price · ":"Lowest price · ")+(t.at>t.i?day((k[t.at]||live)[0]):t.up?"not higher yet":"not lower yet"),"$"+fmt(t.best),c],
         [(t.up?"Gain":"Drop")+(t.open?" so far":""),pct(t.move),c],
