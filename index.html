@@ -200,14 +200,26 @@ function average(trades,up){
   const t=trades.filter(x=>x.up===up&&!x.open);
   return t.length?t.reduce((a,x)=>a+x.move,0)/t.length:null;
 }
-async function backtest(){
-  const coin=$("bc").value.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/USDT$/,"");
+let tested="", run=0;
+async function backtest(auto){
+  auto=auto===true;
+  const coin=auto?tested:$("bc").value.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/USDT$/,"");
   if(!coin) return;
-  $("out").textContent="Testing…";
+  const me=++run;
+  if(!auto){tested="";$("out").textContent="Testing…"}
   try{
     const k=await candles(coin+"USDT",1300);
     if(k.length<201) throw Error("not enough history");
     const d=prep(k), trades=history(k,d);
+    // today's unfinished candle counts towards the open trades
+    const live=(await get(`kline?category=spot&symbol=${coin}USDT&interval=D&limit=1`))[0];
+    if(me!==run) return;
+    trades.filter(t=>t.open).forEach(t=>{
+      const v=+live[t.up?2:3];
+      if(t.up?v>t.best:v<t.best){t.best=v;t.at=k.length;t.move=(v/d.c[t.i]-1)*100}
+    });
+    const top=$("backtest").scrollTop;
+    tested=coin;
     const green="var(--mint)", red="var(--red)";
     const summary=up=>{
       const t=trades.filter(x=>x.up===up), avg=average(trades,up);
@@ -218,13 +230,19 @@ async function backtest(){
     $("out").innerHTML=box(summary(true))+box(summary(false))
       +trades.map(t=>{const c=t.up?green:red;return box([
         [(t.up?"▲ Cross up · ":"▼ Cross down · ")+day(k[t.i][0]),"$"+fmt(d.c[t.i])],
-        [(t.up?"Highest price · ":"Lowest price · ")+(t.at>t.i?day(k[t.at][0]):t.up?"not higher yet":"not lower yet"),"$"+fmt(t.best),c],
+        [(t.up?"Highest price · ":"Lowest price · ")+(t.at>t.i?day((k[t.at]||live)[0]):t.up?"not higher yet":"not lower yet"),"$"+fmt(t.best),c],
         [(t.up?"Gain":"Drop")+(t.open?" so far":""),pct(t.move),c],
         [t.up?"Did it rise?":"Did it fall?",t.move!==0?"Yes":"No",t.move!==0?c:""],
         [t.up?"Days to highest price":"Days to lowest price",t.at-t.i]])}).join("");
-  }catch(e){$("out").textContent=`Couldn’t test ${coin}: ${e.message}`}
+    if(auto) $("backtest").scrollTop=top;
+  }catch(e){if(!auto&&me===run) $("out").textContent=`Couldn’t test ${coin}: ${e.message}`}
 }
-$("run").onclick=$("bc").onchange=backtest;
+$("run").onclick=$("bc").onchange=()=>backtest();
+let refreshing=false;
+setInterval(async()=>{
+  if(refreshing||document.hidden||$("backtest").hidden) return;
+  refreshing=true;await backtest(true);refreshing=false;
+},5000);
 $("q").oninput=show;
 $("list").onclick=e=>{
   const b=e.target.closest("[data-coin]");
@@ -235,7 +253,7 @@ $("list").onclick=e=>{
   backtest();
 };
 $("cc").onfocus=()=>$("sigs").innerHTML=hits.map(h=>`<option value="${h.s.slice(0,-4)}">`).join("");
-$("amt").oninput=$("cc").oninput=()=>{
+function calc(){
   const coin=$("cc").value.trim().toUpperCase(), a=+$("amt").value, h=hits.find(x=>x.s===coin+"USDT");
   if(!coin||!(a>0)){$("res").innerHTML="";return}
   if(!h){$("res").innerHTML="<p>That coin isn’t on the signal list.</p>";return}
@@ -244,7 +262,8 @@ $("amt").oninput=$("cc").oninput=()=>{
   const buy=h.side==="buy", r=1+h.avg/100;
   const profit=buy?a*(r*0.999*0.999-1):a*(1-r-0.001-r*0.001);
   $("res").innerHTML=box([["Trade",buy?"Buy (long)":"Sell (short)"],["Entry price (now)","$"+fmt(h.price)],["Potential Exit","$"+fmt(h.price*r)],["Exit amount if reached","$"+fmt(a+profit)],["Profit if reached","$"+fmt(profit),col(profit)],["ROI after fees",(profit/a*100).toFixed(2)+"%",col(profit)]]);
-};
+}
+$("amt").oninput=$("cc").oninput=calc;
 async function market(){
   if(document.hidden||$("market").hidden) return;
   try{
@@ -264,6 +283,7 @@ setInterval(async()=>{
     const last=new Map((await get("tickers?category=spot")).map(t=>[t.symbol,+t.lastPrice]));
     hits.forEach(h=>h.price=last.get(h.s)||h.price);
     const top=$("list").scrollTop;show();$("list").scrollTop=top;
+    calc();
   }catch(e){}
 },5000);
 async function season(){
