@@ -92,7 +92,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <div id="res"></div>
 </section>
 <section id="guide" hidden>
-<div class="coin"><b>How to use the analytics</b><p>Home scans coins under $1 with at least $1M in 24h volume, using the last 5 closed daily candles.</p><p>Buy signals: MACD crossed up and price is above the 200-day moving average.</p><p>Sell signals: MACD crossed down and price is below the 200-day average. Use it for a margin short, with the Potential Exit below the signal price. Shorts carry borrow interest and liquidation risk, and the calculator does not include interest.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below.</p><p>Potential Exit is based on the coin’s average move in the 30 days after past signals. It may not be reached. Backtest shows what happened in the 30 days after past signals. Decide where you will cut a loss before you buy. Trending is not a buy signal.</p></div>
+<div class="coin"><b>How to use the analytics</b><p>Home scans coins with at least $1M in 24h volume, using the last 5 closed daily candles.</p><p>Buy signals: MACD crossed up and price is above the 200-day moving average.</p><p>Sell signals: MACD crossed down and price is below the 200-day average. Use it for a margin short, with the Potential Exit below the signal price. Shorts carry borrow interest and liquidation risk, and the calculator does not include interest.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below.</p><p>Potential Exit is based on the coin’s average move in the 30 days after past signals. It may not be reached. Backtest shows what happened in the 30 days after past signals. Decide where you will cut a loss before you buy. Trending is not a buy signal.</p></div>
 <div class="coin"><b>Disclaimer</b><p>TeQx is an information tool, not financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
 <p>© 2026 Decriver Technologies</p>
 </section>
@@ -151,7 +151,10 @@ async function scan(){
   let failed=0;
   try{
     $("status").textContent="Loading pairs…";
-    const coins=(await get("tickers?category=spot")).filter(t=>t.symbol.endsWith("USDT")&&+t.turnover24h>=1e6&&+t.lastPrice<1);
+    // every USDT pair with at least $1M 24h volume, busiest first
+    const coins=(await get("tickers?category=spot"))
+      .filter(t=>t.symbol.endsWith("USDT")&&+t.turnover24h>=1e6)
+      .sort((a,b)=>b.turnover24h-a.turnover24h);
     hits=found;show();
     $("bar").max=coins.length||1;$("nAll").textContent=coins.length;
     for(const [i,t] of coins.entries()){
