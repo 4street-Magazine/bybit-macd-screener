@@ -10,43 +10,63 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2218%22%20fill%3D%22%23ff2e93%22/%3E%3Cpath%20d%3D%22M9%2045c8%200%209-17%2018-17s8%2011%2015%2011%208-13%2012-22%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#0d0a24;--panel:#17133a;--muted:#a9a3d1;--pink:#ff2e93;--mint:#2bf5c4;--red:#ff6b8a;--amber:#ffbd45}
+:root{--ink:#0d0a24;--panel:#17133a;--line:#2e2862;--muted:#a9a3d1;--pink:#ff2e93;--amber:#ffbd45;--mint:#2bf5c4;--red:#ff6b8a}
 *{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;overflow:hidden;color:#fff;font-family:Sora,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:radial-gradient(70% 40% at 0 0,#6d28ff55,transparent),radial-gradient(60% 35% at 100% 0,#ff2e9333,transparent),var(--ink)}
+body{margin:0;min-height:100vh;background:var(--ink);color:#fff;font-family:Sora,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 body::before{content:"";position:fixed;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#6d28ff,var(--pink),var(--amber),var(--mint))}
-main{max-width:760px;height:100%;margin:auto;padding:16px 16px 8px;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:12px}header svg{width:44px;height:44px}
-h1{margin:0;font-size:1.7rem}
+main{max-width:760px;margin:auto;padding:32px 16px}
+header{display:flex;align-items:center;gap:12px}header svg{width:44px;height:44px;flex:none}
+h1{margin:0;font-size:1.7rem;letter-spacing:-.02em}
 p{color:var(--muted);font-size:.85rem;line-height:1.6}
-header+p{margin:4px 0 8px;padding-bottom:8px;border-bottom:1px solid #2e2862}
-section{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
-section[hidden]{display:none}
-#list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-#backtest,#calc,#market,#guide{overflow-y:auto}
-section>*{flex:none}
-section>#list{flex:1}
-#status{margin:0}#status:empty{display:none}
-progress{width:100%;height:4px;accent-color:var(--pink)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stats div,.coin,input{background:linear-gradient(160deg,#ffffff12,#ffffff05);border:1px solid #ffffff1a;border-radius:16px}
-.stats div{padding:12px;color:var(--muted);font-size:.7rem}
+header+p{margin:8px 0 24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+progress{width:100%;height:4px;accent-color:var(--pink);margin-bottom:8px}
+.coin{display:flex;justify-content:space-between;gap:12px;padding:16px;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:#fff;text-decoration:none}
+.coin:hover{border-color:var(--pink)}
+.coin b{font-size:1.05rem;font-weight:600}
+.coin small{display:block;margin-top:6px;color:var(--muted);font-size:.75rem}
+.coin .exit{color:var(--amber);font-size:.85rem;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stats div{padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:.7rem}
 .stats b{display:block;margin-top:4px;color:#fff;font-size:1.3rem}
-input{width:100%;padding:12px;font:inherit;font-size:1rem;color:#fff;-webkit-appearance:none;appearance:none;background-color:var(--panel)}
-input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-text-fill-color:#fff}
-button{font:600 .85rem Sora,system-ui,sans-serif;padding:10px;border:0;border-radius:8px;background:none;color:var(--muted)}
-nav button.on,.go{background:linear-gradient(100deg,#6d28ff,var(--pink));color:#fff}
-button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-.coin{padding:16px;margin-bottom:8px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.tag{font-size:.75rem}
+input{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:#fff;font:inherit;font-size:1rem}
+.coin{display:block}
+.top{display:flex;align-items:center;gap:10px}
+.top i{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#6d28ff,var(--pink));font-style:normal;font-weight:600}
+.top span{margin-left:auto;padding:4px 10px;border-radius:20px;background:#2bf5c41f;color:var(--mint);font-size:.7rem}
+.top span.sell{background:#ff6b8a1f;color:var(--red)}
 dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 dt{color:var(--muted);font-size:.7rem}dd{margin:4px 0 0;font-weight:600;font-size:.9rem;overflow-wrap:anywhere}
-small{color:var(--muted)}
-.kv{display:flex;justify-content:space-between;gap:12px;margin:10px 0}.kv b{color:#fff;text-align:right}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px;margin-top:8px;background:var(--panel);border:1px solid #ffffff1a;border-radius:18px}
-nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;font-size:.62rem}
+footer{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px}
+html,body{height:100%}body{min-height:0;overflow:hidden}
+main{height:100%;display:flex;flex-direction:column;padding-top:16px;padding-bottom:8px}
+main>*{flex:none}
+#list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+header+p{margin:4px 0 8px;padding-bottom:8px}
+#status{margin:8px 0}
+#status:empty{display:none}
+main>section{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+main>section[hidden]{display:none}
+#backtest,#calc{overflow-y:auto}
+#backtest>*,#guide>*{flex:none}
+.kv{display:flex;justify-content:space-between;margin:10px 0}.kv b{color:#fff}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-top:8px;background:var(--panel);border-radius:12px}
+nav button,.go{font:600 .85rem Sora,system-ui,sans-serif;padding:12px;border:0;border-radius:8px;background:none;color:var(--muted)}
+nav .on,.go{background:linear-gradient(100deg,#6d28ff,var(--pink));color:#fff}
+body{background:radial-gradient(70% 40% at 0 0,#6d28ff55,transparent),radial-gradient(60% 35% at 100% 0,#ff2e9333,transparent),var(--ink)}
+.coin,.stats div,input{background:linear-gradient(160deg,#ffffff12,#ffffff05);border:1px solid #ffffff1a;border-radius:16px}
+.coin{box-shadow:0 8px 24px #0006}
+.stats div:first-child{background:linear-gradient(135deg,#6d28ffaa,#ff2e9366)}
+#market,#watch{overflow-y:auto}
+nav{grid-template-columns:repeat(5,1fr);border:1px solid #ffffff1a;border-radius:18px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;font-size:.62rem;border-radius:13px}
 nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#guide{overflow-y:auto}
+#guide .coin{flex:none;margin:0}
+:root{color-scheme:dark}
+input{-webkit-appearance:none;appearance:none;background-color:var(--panel)!important;color:#fff!important}
+input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-text-fill-color:#fff}
+.test{display:block;width:100%;margin-top:12px}
 </style>
 </head>
 <body>
@@ -67,12 +87,12 @@ nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <div id="out"><p>Tests up to about 3 years of daily signals, depending on how long the coin has been listed.</p></div>
 </section>
 <section id="calc" hidden>
-<input id="cc" type="search" list="sigs" placeholder="Buy signal coin" aria-label="Buy signal coin"><datalist id="sigs"></datalist>
+<input id="cc" type="search" list="sigs" placeholder="Signal coin" aria-label="Signal coin"><datalist id="sigs"></datalist>
 <input id="amt" type="number" inputmode="decimal" placeholder="Amount in USDT" aria-label="Amount in USDT">
 <div id="res"></div>
 </section>
 <section id="guide" hidden>
-<div class="coin"><b>How to use the analytics</b><p>Home scans coins under $1 with at least $1M in 24h volume, using the last 5 closed daily candles.</p><p>Buy signals: MACD crossed up and price is above the 200-day moving average.</p><p>Sell signals: MACD crossed down and price is below the 200-day average. On spot, use it to exit a coin you hold or to stay out.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below.</p><p>Backtest shows what happened in the 30 days after past signals. Decide where you will cut a loss before you buy. Trending is not a buy signal.</p></div>
+<div class="coin"><b>How to use the analytics</b><p>Home scans coins under $1 with at least $1M in 24h volume, using the last 5 closed daily candles.</p><p>Buy signals: MACD crossed up and price is above the 200-day moving average.</p><p>Sell signals: MACD crossed down and price is below the 200-day average. Use it for a margin short, with the exit 24% below the signal price. Shorts carry borrow interest and liquidation risk, and the calculator does not include interest.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below.</p><p>Backtest shows what happened in the 30 days after past signals. Decide where you will cut a loss before you buy. Trending is not a buy signal.</p></div>
 <div class="coin"><b>Disclaimer</b><p>TeQx is an information tool, not financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
 <p>© 2026 Decriver Technologies</p>
 </section>
@@ -120,9 +140,9 @@ function show(){
   const q=$("q").value.trim().toUpperCase();
   $("nSig").textContent=hits.length;
   $("list").innerHTML=hits.filter(h=>h.s.includes(q)).sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>{const buy=h.side==="buy";return `<div class="coin">
-<div class="top"><b>${h.s.slice(0,-4)}/USDT</b><span class="tag" style="color:${buy?"var(--mint)":"var(--red)"}">${buy?"Buy signal":"Sell signal"}</span></div>
-<dl><div><dt>Price now</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Signal close</dt><dd>$${fmt(h.entry)}</dd></div>${buy?`<div><dt>Exit +24%</dt><dd style="color:var(--amber)">$${fmt(h.entry*1.24)}</dd></div>`:`<div><dt>200-day MA</dt><dd>$${fmt(h.ma)}</dd></div>`}</dl>
-<small>Crossed ${day(h.ts)}. 24h volume $${(h.vol/1e6).toFixed(1)}M</small></div>`}).join("")
+<div class="top"><i>${h.s.slice(0,1)}</i><b>${h.s.slice(0,-4)}/USDT</b><span class="${h.side}">${buy?"Buy signal":"Sell signal"}</span></div>
+<dl><div><dt>Price</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Exit ${buy?"+":"−"}24%</dt><dd class="exit">$${fmt(h.entry*(buy?1.24:0.76))}</dd></div><div><dt>24h volume</dt><dd>$${(h.vol/1e6).toFixed(1)}M</dd></div></dl>
+<footer><small>Crossed ${new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})} at $${fmt(h.entry)}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run backtest</button></div>`}).join("")
   ||(busy?"":`<p>${hits.length?"No coin matches your search.":"No fresh signals right now."}</p>`);
 }
 async function scan(){
@@ -165,47 +185,60 @@ async function backtest(){
   $("out").textContent="Testing…";
   try{
     const k=await candles(coin+"USDT",1300);
-    if(k.length<231) throw Error("not enough history");
-    const d=prep(k);
-    $("out").innerHTML=["buy","sell"].map(dir=>{
-    const up=dir==="buy", trades=[];
+    if(k.length<201) throw Error("not enough history");
+    const d=prep(k), trades=[];
     for(let i=199;i<k.length;i++){
-      if(!signal(d,i,dir)) continue;
-      const next=k.slice(i+1,i+31), p=d.c[i];
-      const high=(Math.max(p,...next.map(x=>+x[2]))/p-1)*100;
-      const low=(Math.min(p,...next.map(x=>+x[3]))/p-1)*100;
-      const end=next.length?(+next[next.length-1][4]/p-1)*100:0;
-      trades.unshift({i,p,high,low,end,open:next.length<30});
+      const up=signal(d,i,"buy");
+      if(!up&&!signal(d,i,"sell")) continue;
+      let at=i, best=d.c[i];
+      for(let j=i+1;j<=Math.min(i+30,k.length-1);j++){
+        const v=+k[j][up?2:3];
+        if(up?v>best:v<best){best=v;at=j}
+      }
+      trades.unshift({i,up,at,best,move:(best/d.c[i]-1)*100,open:i+30>k.length-1});
     }
-    const done=trades.filter(t=>!t.open), n=done.length;
-    const avg=key=>n?pct(done.reduce((a,t)=>a+t[key],0)/n):"–";
-    const share=f=>n?`${done.filter(f).length} of ${n}`:"–";
-    return `<p>${coin} ${dir} signals, ${day(k[199][0])} to ${day(k[k.length-1][0])}. Totals use completed 30-day windows.</p>`
-      +box([["Signals",trades.length],
-        up?["Reached +24%",share(t=>t.high>=24)]:["Lower after 30 days",share(t=>t.end<0)],
-        up?["Higher after 30 days",share(t=>t.end>0)]:["Fell 24% or more",share(t=>t.low<=-24)],
-        ["Average highest",avg("high")],["Average lowest",avg("low")],["Average at day 30",avg("end")]])
-      +trades.map(t=>box([[(up?"▲ Cross up, ":"▼ Cross down, ")+day(k[t.i][0]),"$"+fmt(t.p),col(up?1:-1)],["Highest in 30 days",pct(t.high),col(t.high)],["Lowest in 30 days",pct(t.low),col(t.low)],[t.open?"So far":"At day 30",pct(t.end),col(t.end)]])).join("");
-    }).join("");
+    const green="var(--mint)", red="var(--red)";
+    const summary=up=>{
+      const t=trades.filter(x=>x.up===up), avg=t.reduce((a,x)=>a+x.move,0)/(t.length||1);
+      return [[up?"Cross ups":"Cross downs",t.length],
+        [up?"Average highest gain":"Average biggest drop",t.length?pct(avg):"–",t.length?col(up?1:-1):""],
+        [up?"Rose after the signal":"Fell after the signal",t.filter(x=>x.move!==0).length+" of "+t.length,up?green:red],
+        ["Reached "+(up?"+":"−")+"24% exit",t.filter(x=>Math.abs(x.move)>=24).length+" of "+t.length]];
+    };
+    $("out").innerHTML=box(summary(true))+box(summary(false))
+      +trades.map(t=>{const c=t.up?green:red;return box([
+        [(t.up?"▲ Cross up · ":"▼ Cross down · ")+day(k[t.i][0]),"$"+fmt(d.c[t.i])],
+        [(t.up?"Highest price · ":"Lowest price · ")+(t.at>t.i?day(k[t.at][0]):t.up?"not higher yet":"not lower yet"),"$"+fmt(t.best),c],
+        [(t.up?"Gain":"Drop")+(t.open?" so far":""),pct(t.move),c],
+        [t.up?"Did it rise?":"Did it fall?",t.move!==0?"Yes":"No",t.move!==0?c:""],
+        [t.up?"Days to highest price":"Days to lowest price",t.at-t.i]])}).join("");
   }catch(e){$("out").textContent=`Couldn’t test ${coin}: ${e.message}`}
 }
 $("run").onclick=$("bc").onchange=backtest;
 $("q").oninput=show;
-const buys=()=>hits.filter(h=>h.side==="buy");
-$("cc").onfocus=()=>$("sigs").innerHTML=buys().map(h=>`<option value="${h.s.slice(0,-4)}">`).join("");
+$("list").onclick=e=>{
+  const b=e.target.closest("[data-coin]");
+  if(!b) return;
+  $("bc").value=b.dataset.coin;
+  document.querySelector('[data-t="backtest"]').click();
+  $("backtest").scrollTop=0;
+  backtest();
+};
+$("cc").onfocus=()=>$("sigs").innerHTML=hits.map(h=>`<option value="${h.s.slice(0,-4)}">`).join("");
 $("amt").oninput=$("cc").oninput=()=>{
-  const coin=$("cc").value.trim().toUpperCase(), a=+$("amt").value, h=buys().find(x=>x.s===coin+"USDT");
+  const coin=$("cc").value.trim().toUpperCase(), a=+$("amt").value, h=hits.find(x=>x.s===coin+"USDT");
   if(!coin||!(a>0)){$("res").innerHTML="";return}
-  if(!h){$("res").innerHTML="<p>That coin isn’t on the buy signal list.</p>";return}
-  // buys at the current price, with 0.1% fee on each side
-  const out=a*1.24*0.999*0.999;
-  $("res").innerHTML=box([["Entry price (now)","$"+fmt(h.price)],["Exit price +24%","$"+fmt(h.price*1.24)],["Exit amount if target hit","$"+fmt(out)],["Profit if target hit","$"+fmt(out-a)],["ROI after fees",((out/a-1)*100).toFixed(2)+"%"]]);
+  if(!h){$("res").innerHTML="<p>That coin isn’t on the signal list.</p>";return}
+  // entry at the current price, 0.1% fee on each side. A sell signal is a margin short; borrow interest is not included.
+  const buy=h.side==="buy", target=h.price*(buy?1.24:0.76);
+  const profit=buy?a*(1.24*0.999*0.999-1):a*(0.24-0.001-0.76*0.001);
+  $("res").innerHTML=box([["Trade",buy?"Buy (long)":"Sell (short)"],["Entry price (now)","$"+fmt(h.price)],["Exit price "+(buy?"+":"−")+"24%","$"+fmt(target)],["Exit amount if target hit","$"+fmt(a+profit)],["Profit if target hit","$"+fmt(profit)],["ROI after fees",(profit/a*100).toFixed(2)+"%"]]);
 };
 async function market(){
   if(document.hidden||$("market").hidden) return;
   try{
     const top=(await get("tickers?category=spot")).filter(t=>t.symbol.endsWith("USDT")&&+t.lastPrice<1&&+t.turnover24h>=1e6).sort((a,b)=>b.price24hPcnt-a.price24hPcnt).slice(0,20);
-    $("movers").innerHTML=top.map(t=>box([[t.symbol.slice(0,-4)+"/USDT","$"+fmt(+t.lastPrice)],["24h",pct(t.price24hPcnt*100),col(+t.price24hPcnt)]])).join("");
+    $("movers").innerHTML=top.map(t=>{const ch=+t.price24hPcnt*100;return `<div class="coin"><p class="kv"><b>${t.symbol.slice(0,-4)}/USDT</b><b>$${fmt(+t.lastPrice)}</b></p><p class="kv"><span style="color:${col(ch)}">${ch>0?"+":""}${ch.toFixed(2)}%</span></p></div>`}).join("");
   }catch(e){$("movers").innerHTML="<p>Couldn’t reach Bybit.</p>"}
 }
 all("nav button").forEach(b=>b.onclick=()=>{
