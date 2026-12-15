@@ -108,35 +108,34 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <div id="res"></div>
 </section>
 <section id="guide" class="g" hidden>
-<div class="coin"><h3><i>1</i>What Home shows</h3><ul>
-<li>Coins with <b>at least $1M</b> traded in the last 24 hours</li>
-<li>Signals from the <b>last 5 closed daily candles</b></li>
-<li><b>Season</b> shows the overall market mood, Bull or Bear, based on Bitcoin’s trend</li>
-<li>The list refreshes automatically every 15 minutes</li></ul></div>
+<div class="coin"><h3><i>1</i>Pick a signal</h3><ul>
+<li>Open <b>Home</b> and choose a coin with a <b>Buy signal</b> or <b>Sell signal</b></li>
+<li>All signals are for <b>crypto spot trading</b></li>
+<li>Trade on a <b>crypto exchange</b>, e.g. <b>Bybit</b></li>
+<li>The newest signals appear first</li>
+<li>Higher <b>24h volume</b> means the coin is easier to buy and sell</li>
+<li><b>Season</b> shows the market direction. Buy signals work best in a <b>Bull</b> season and Sell signals in a <b>Bear</b> season</li></ul></div>
+<div class="coin"><h3><i>2</i>Check its track record</h3><ul>
+<li>Tap <b>Run backtest</b> on the signal card</li>
+<li>Review how past signals on this coin performed</li>
+<li>Prefer coins where most past signals were followed by a strong <b>Move</b></li></ul></div>
+<div class="coin"><h3><i>3</i>Plan your trade</h3><ul>
+<li>Open <b>Calculator</b> and select the coin</li>
+<li>Enter the amount in USDT</li>
+</ul></div>
 <div class="duo">
-<div class="coin buy"><span class="tag">Buy signal</span><h3>Going long</h3><ul>
-<li>Our analysis points to a <b>possible rise</b></li>
-<li>The trend is on your side</li>
-<li>Potential Exit is above the signal price</li></ul></div>
-<div class="coin sell"><span class="tag">Sell signal</span><h3>Going short</h3><ul>
-<li>Our analysis points to a <b>possible fall</b></li>
-<li>The trend is on your side</li>
-<li>Potential Exit is below the signal price</li>
-<li>Needs a margin short</li></ul></div></div>
-<div class="coin"><h3><i>2</i>Reading a signal card</h3><ul>
-<li><b>Price</b> is the live price of the coin</li>
-<li><b>Potential Exit</b> is based on the coin’s average move in the 30 days after past signals. It may not be reached</li>
-<li><b>Active from</b> shows the day the signal appeared and the price on that day</li></ul></div>
-<div class="coin"><h3><i>3</i>Backtest and Calculator</h3><ul>
-<li><b>Backtest</b> shows what happened in the 30 days after each past signal, as far back as about 3 years</li>
-<li><b>Move</b> is the best price reached within 30 days of the signal</li>
-<li><b>Calculator</b> turns your USDT amount into the profit if the Potential Exit is reached, after 0.1% fees on each side</li></ul></div>
-<div class="coin warn"><h3><i>!</i>Trade safely</h3><ul>
-<li>Decide where you will <b>cut a loss</b> before you buy</li>
-<li>Trending is <b>not</b> a buy signal</li>
-<li>Shorts carry <b>borrow interest</b> and <b>liquidation risk</b>, and the calculator does not include interest</li>
-<li>Past signals do not guarantee future results</li></ul></div>
-<div class="coin"><h3>Disclaimer</h3><p>TeQx is an information tool, not financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
+<div class="coin buy"><span class="tag">Buy signal</span><h3>4. Place the trade</h3><ul>
+<li>Buy the coin at the current price</li>
+<li>Place a <b>sell limit order</b> at the Potential Exit price</li></ul></div>
+<div class="coin sell"><span class="tag">Sell signal</span><h3>4. Place the trade</h3><ul>
+<li>For sell signals, use <b>margin trading</b></li>
+<li><b>Margin sell</b> the coin at the current price</li>
+<li>Place a <b>buy limit order</b> at the Potential Exit price</li></ul></div></div>
+<div class="coin warn"><h3><i>5</i>Protect your capital</h3><ul>
+<li>Risk only what you can afford to lose</li>
+<li>Trending coins are <b>not</b> buy signals</li>
+<li>Margin trading involves extra costs such as interest, which the Calculator does not include</li></ul></div>
+<div class="coin"><h3>Disclaimer</h3><p>TeQx is an information tool and does not provide financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
 <p class="fine">© 2026 Decriver Technologies</p>
 </section>
 <nav><button data-t="signals" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/></svg>Home</button><button data-t="market"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Trending</button><button data-t="backtest"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M4 4v4h4M12 8v4l3 2"/></svg>Backtest</button><button data-t="calc"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>Calculator</button><button data-t="guide"><svg viewBox="0 0 24 24"><path d="M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1zm0 0v13"/></svg>Guide</button></nav>
