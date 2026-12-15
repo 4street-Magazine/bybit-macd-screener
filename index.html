@@ -92,7 +92,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <div id="res"></div>
 </section>
 <section id="guide" hidden>
-<div class="coin"><b>How to use the analytics</b><p>Home scans coins under $1 with at least $1M in 24h volume, using the last 5 closed daily candles.</p><p>Buy signals: MACD crossed up and price is above the 200-day moving average.</p><p>Sell signals: MACD crossed down and price is below the 200-day average. Use it for a margin short, with the exit 24% below the signal price. Shorts carry borrow interest and liquidation risk, and the calculator does not include interest.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below.</p><p>Backtest shows what happened in the 30 days after past signals. Decide where you will cut a loss before you buy. Trending is not a buy signal.</p></div>
+<div class="coin"><b>How to use the analytics</b><p>Home scans coins under $1 with at least $1M in 24h volume, using the last 5 closed daily candles.</p><p>Buy signals: MACD crossed up and price is above the 200-day moving average.</p><p>Sell signals: MACD crossed down and price is below the 200-day average. Use it for a margin short, closing it when the lines cross back up. Shorts carry borrow interest and liquidation risk, and the calculator does not include interest.</p><p>Season shows Bull when Bitcoin’s last daily close is above its 200-day average, and Bear when below.</p><p>Potential Exit is the daily close at which the MACD lines would cross back. It changes each day and can be at a loss. Backtest shows what happened in the 30 days after past signals. Decide where you will cut a loss before you buy. Trending is not a buy signal.</p></div>
 <div class="coin"><b>Disclaimer</b><p>TeQx is an information tool, not financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
 <p>© 2026 Decriver Technologies</p>
 </section>
@@ -141,7 +141,7 @@ function show(){
   $("nSig").textContent=hits.length;
   $("list").innerHTML=hits.filter(h=>h.s.includes(q)).sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>{const buy=h.side==="buy";return `<div class="coin">
 <div class="top"><i>${h.s.slice(0,1)}</i><b>${h.s.slice(0,-4)}/USDT</b><span class="${h.side}">${buy?"Buy signal":"Sell signal"}</span></div>
-<dl><div><dt>Price</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Exit ${buy?"+":"−"}24%</dt><dd class="exit">$${fmt(h.entry*(buy?1.24:0.76))}</dd></div><div><dt>24h volume</dt><dd>$${(h.vol/1e6).toFixed(1)}M</dd></div></dl>
+<dl><div><dt>Price</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Potential Exit</dt><dd class="exit">${h.exit?"$"+fmt(h.exit):"–"}</dd></div><div><dt>24h volume</dt><dd>$${(h.vol/1e6).toFixed(1)}M</dd></div></dl>
 <footer><small>Crossed ${new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})} at $${fmt(h.entry)}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run backtest</button></div>`}).join("")
   ||(busy?"":`<p>${hits.length?"No coin matches your search.":"No fresh signals right now."}</p>`);
 }
@@ -164,7 +164,7 @@ async function scan(){
           if(n<199||(up?d.m[n]<=d.sig[n]||price<=d.ma[n]:d.m[n]>=d.sig[n]||price>=d.ma[n])) continue;
           const x=[n,n-1,n-2,n-3,n-4].find(j=>signal(d,j,dir));
           if(x===undefined) continue;
-          found.push({side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
+          found.push({exit:crossPrice(d),side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
           show();
         }
       }catch(e){failed++}
@@ -179,14 +179,15 @@ async function scan(){
 }
 const box=rows=>`<div class="coin">${rows.map(([a,b,col])=>`<p class="kv"><span>${a}</span><b style="color:${col||"#fff"}">${b}</b></p>`).join("")}</div>`;
 const col=n=>n<0?"var(--red)":"var(--mint)";
-async function backtest(){
-  const coin=$("bc").value.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/USDT$/,"");
-  if(!coin) return;
-  $("out").textContent="Testing…";
-  try{
-    const k=await candles(coin+"USDT",1300);
-    if(k.length<201) throw Error("not enough history");
-    const d=prep(k), trades=[];
+// Daily close at which MACD would cross back over its signal line
+function crossPrice(d){
+  const n=d.c.length-1, k12=2/13, k26=2/27;
+  const p=(d.sig[n]-(1-k12)*ema(d.c,12)[n]+(1-k26)*ema(d.c,26)[n])/(k12-k26);
+  return p>0?p:null;
+}
+// Every past signal and its best price in the next 30 days, newest first
+function history(k,d){
+  const trades=[];
     for(let i=199;i<k.length;i++){
       const up=signal(d,i,"buy");
       if(!up&&!signal(d,i,"sell")) continue;
@@ -195,15 +196,35 @@ async function backtest(){
         const v=+k[j][up?2:3];
         if(up?v>best:v<best){best=v;at=j}
       }
-      trades.unshift({i,up,at,best,move:(best/d.c[i]-1)*100,open:i+30>k.length-1});
+      let x=i+1;
+      while(x<k.length&&(up?d.m[x]>=d.sig[x]:d.m[x]<=d.sig[x])) x++;
+      const result=x<k.length?(d.c[x]/d.c[i]-1)*(up?100:-100):null;
+      trades.unshift({result,i,up,at,best,move:(best/d.c[i]-1)*100,open:i+30>k.length-1});
     }
+  return trades;
+}
+// Average best move over completed 30-day windows, or null with no history
+function average(trades,up){
+  const t=trades.filter(x=>x.up===up&&!x.open);
+  return t.length?t.reduce((a,x)=>a+x.move,0)/t.length:null;
+}
+async function backtest(){
+  const coin=$("bc").value.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/USDT$/,"");
+  if(!coin) return;
+  $("out").textContent="Testing…";
+  try{
+    const k=await candles(coin+"USDT",1300);
+    if(k.length<201) throw Error("not enough history");
+    const d=prep(k), trades=history(k,d);
     const green="var(--mint)", red="var(--red)";
     const summary=up=>{
-      const t=trades.filter(x=>x.up===up), avg=t.reduce((a,x)=>a+x.move,0)/(t.length||1);
+      const t=trades.filter(x=>x.up===up), avg=average(trades,up);
+      const closed=t.filter(x=>x.result!==null), res=closed.length?closed.reduce((a,x)=>a+x.result,0)/closed.length:null;
       return [[up?"Cross ups":"Cross downs",t.length],
-        [up?"Average highest gain":"Average biggest drop",t.length?pct(avg):"–",t.length?col(up?1:-1):""],
-        [up?"Rose after the signal":"Fell after the signal",t.filter(x=>x.move!==0).length+" of "+t.length,up?green:red],
-        ["Reached "+(up?"+":"−")+"24% exit",t.filter(x=>Math.abs(x.move)>=24).length+" of "+t.length]];
+        ["Average move",avg===null?"–":pct(avg),avg===null?"":col(avg)],
+        ["Average result at cross back",res===null?"–":pct(res),res===null?"":col(res)],
+        ["Profitable at cross back",closed.filter(x=>x.result>0).length+" of "+closed.length],
+        [up?"Rose after the signal":"Fell after the signal",t.filter(x=>x.move!==0).length+" of "+t.length,up?green:red]];
     };
     $("out").innerHTML=box(summary(true))+box(summary(false))
       +trades.map(t=>{const c=t.up?green:red;return box([
@@ -211,7 +232,8 @@ async function backtest(){
         [(t.up?"Highest price · ":"Lowest price · ")+(t.at>t.i?day(k[t.at][0]):t.up?"not higher yet":"not lower yet"),"$"+fmt(t.best),c],
         [(t.up?"Gain":"Drop")+(t.open?" so far":""),pct(t.move),c],
         [t.up?"Did it rise?":"Did it fall?",t.move!==0?"Yes":"No",t.move!==0?c:""],
-        [t.up?"Days to highest price":"Days to lowest price",t.at-t.i]])}).join("");
+        [t.up?"Days to highest price":"Days to lowest price",t.at-t.i],
+        ["Result at cross back",t.result===null?"Still open":pct(t.result),t.result===null?"":col(t.result)]])}).join("");
   }catch(e){$("out").textContent=`Couldn’t test ${coin}: ${e.message}`}
 }
 $("run").onclick=$("bc").onchange=backtest;
@@ -230,9 +252,10 @@ $("amt").oninput=$("cc").oninput=()=>{
   if(!coin||!(a>0)){$("res").innerHTML="";return}
   if(!h){$("res").innerHTML="<p>That coin isn’t on the signal list.</p>";return}
   // entry at the current price, 0.1% fee on each side. A sell signal is a margin short; borrow interest is not included.
-  const buy=h.side==="buy", target=h.price*(buy?1.24:0.76);
-  const profit=buy?a*(1.24*0.999*0.999-1):a*(0.24-0.001-0.76*0.001);
-  $("res").innerHTML=box([["Trade",buy?"Buy (long)":"Sell (short)"],["Entry price (now)","$"+fmt(h.price)],["Exit price "+(buy?"+":"−")+"24%","$"+fmt(target)],["Exit amount if target hit","$"+fmt(a+profit)],["Profit if target hit","$"+fmt(profit)],["ROI after fees",(profit/a*100).toFixed(2)+"%"]]);
+  if(!h.exit){$("res").innerHTML="<p>No cross back price for this coin today.</p>";return}
+  const buy=h.side==="buy", r=h.exit/h.price;
+  const profit=buy?a*(r*0.999*0.999-1):a*(1-r-0.001-r*0.001);
+  $("res").innerHTML=box([["Trade",buy?"Buy (long)":"Sell (short)"],["Entry price (now)","$"+fmt(h.price)],["Potential Exit","$"+fmt(h.exit)],["Amount if closed there","$"+fmt(a+profit)],["Result if closed there","$"+fmt(profit),col(profit)],["ROI after fees",(profit/a*100).toFixed(2)+"%",col(profit)]]);
 };
 async function market(){
   if(document.hidden||$("market").hidden) return;
