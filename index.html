@@ -343,35 +343,41 @@ function drawPost(h,c){
   t("~ Robin Chapakazi",1140,604,20,400,"#a9a3d1b3","right");
   return c;
 }
-// 1080x1920 Story: content stays inside Facebook's top and bottom safe zones
+// 1080x1920 Story: same design as the feed post, kept inside Facebook's top and bottom safe zones
 function drawStory(h,c){
   const W=1080,H=1920;c=c||document.createElement("canvas");c.width=W;c.height=H;
   const x=c.getContext("2d"),buy=h.side==="buy",tone=buy?"#2bf5c4":"#ff6b8a",F="Sora,system-ui,sans-serif";
   const rr=(a,b,w,k,r)=>{x.beginPath();x.roundRect(a,b,w,k,r)};
   const t=(s,a,b,size,w,col,al)=>{x.font=`${w} ${size}px ${F}`;x.fillStyle=col;x.textAlign=al||"left";x.fillText(s,a,b)};
-  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);
-  [["#6d28ff",80],["#ff2e93",200],["#ffbd45",320],["#2bf5c4",440]].forEach(([a,b])=>{x.fillStyle=a;x.fillRect(b,296,120,8)});
-  x.save();x.translate(80,340);x.scale(1.3,1.3);
-  let g=x.createLinearGradient(0,64,64,0);g.addColorStop(0,"#6d28ff");g.addColorStop(.55,"#ff2e93");g.addColorStop(1,"#ffb020");
+  const glow=(a,b,r,col)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,col);g.addColorStop(1,"#0000");x.fillStyle=g;x.fillRect(0,0,W,H)};
+  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);glow(0,0,1200,"#6d28ff88");glow(W,H,900,"#ff2e9322");
+  let g=x.createLinearGradient(0,0,W,0);[["#6d28ff",0],["#ff2e93",.4],["#ffbd45",.7],["#2bf5c4",1]].forEach(([a,b])=>g.addColorStop(b,a));
+  x.fillStyle=g;x.fillRect(0,0,W,14);
+  // logo
+  x.save();x.translate(80,280);x.scale(1.45,1.45);
+  g=x.createLinearGradient(0,64,64,0);g.addColorStop(0,"#6d28ff");g.addColorStop(.55,"#ff2e93");g.addColorStop(1,"#ffb020");
   x.fillStyle=g;rr(0,0,64,64,18);x.fill();
   x.strokeStyle="#fff";x.lineWidth=5;x.lineCap="round";x.stroke(new Path2D("M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22"));
   x.fillStyle="#2bf5c4";x.beginPath();x.arc(54,17,5,0,7);x.fill();x.restore();
-  t("TeQx",190,390,56,800,"#fff");t("Crypto Trading Intelligence",190,428,28,600,"#a9a3d1");
-  rr(80,480,360,72,36);x.fillStyle=tone+"26";x.fill();x.strokeStyle=tone;x.lineWidth=3;x.stroke();
-  t(buy?"BUY SIGNAL":"SELL SIGNAL",260,528,32,800,tone,"center");
-  const pair=h.s.slice(0,-4)+"/USDT";t(pair,80,690,Math.min(130,Math.floor(900/(pair.length*.64))),800,"#fff");
+  t("TeQx",196,328,54,800,"#fff");t("Crypto Trading Intelligence",196,366,25,600,"#a9a3d1");
+  // signal tag, top right like the post
+  rr(690,292,310,70,35);x.fillStyle=tone+"26";x.fill();x.strokeStyle=tone;x.lineWidth=3;x.stroke();
+  t(buy?"BUY SIGNAL":"SELL SIGNAL",845,338,29,800,tone,"center");
+  // pair + move since entry
+  const pair=h.s.slice(0,-4)+"/USDT";t(pair,80,565,Math.min(120,Math.floor(920/(pair.length*.64))),800,"#fff");
   const mv=+((h.price/h.entry-1)*100*(buy?1:-1)).toFixed(1),bg=(mv>=0?"+":"")+mv.toFixed(1)+"%";
-  x.font="800 260px "+F;t(bg,74,900,Math.min(260,Math.floor(260*880/x.measureText(bg).width)),800,mv>=0?"#2bf5c4":"#ff6b8a");
-  t("Current Gain so far",80,968,44,600,"#a9a3d1");
-  rr(80,1030,920,470,40);x.fillStyle="#ffffff14";x.fill();x.strokeStyle="#ffffff26";x.lineWidth=3;x.stroke();
+  x.font="800 230px "+F;t(bg,74,795,Math.min(230,Math.floor(230*910/x.measureText(bg).width)),800,mv>=0?"#2bf5c4":"#ff6b8a");
+  t("Current Gain so far",80,865,42,600,"#a9a3d1");
+  // numbers panel
+  rr(80,930,920,520,40);x.fillStyle="#ffffff14";x.fill();x.strokeStyle="#ffffff26";x.lineWidth=3;x.stroke();
   const exit=h.avg===null?"–":"$"+fmt(h.entry*(1+h.avg/100));
   [["Entry price","$"+fmt(h.entry)],["Price now","$"+fmt(h.price)],["Potential Exit",exit,"#ffbd45"],["24h volume","$"+(h.vol/1e6).toFixed(1)+"M"]].forEach(([a,b,col],i)=>{
-    const y=1110+i*110;t(a,120,y,38,400,"#a9a3d1");t(b,960,y,48,800,col||"#fff","right");
-    if(i<3){x.fillStyle="#ffffff1f";x.fillRect(120,y+36,840,3)}
+    const y=1025+i*125;t(a,125,y,38,400,"#a9a3d1");t(b,955,y,48,800,col||"#fff","right");
+    if(i<3){x.fillStyle="#ffffff1f";x.fillRect(125,y+48,830,3)}
   });
-  t("Active from "+new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),80,1560,38,600,"#fff");
-  t("Not financial advice. Crypto is volatile,",80,1610,28,400,"#a9a3d1");t("only trade what you can afford to lose.",80,1648,28,400,"#a9a3d1");
-  t("~ Robin Chapakazi",1000,1648,30,400,"#a9a3d1b3","right");
+  t("Active from "+new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),80,1525,38,600,"#fff");
+  t("Not financial advice. Crypto is volatile,",80,1585,28,400,"#a9a3d1");t("only trade what you can afford to lose.",80,1625,28,400,"#a9a3d1");
+  t("~ Robin Chapakazi",1000,1670,28,400,"#a9a3d1b3","right");
   return c;
 }
 function savePost(c,h,done,cap){
