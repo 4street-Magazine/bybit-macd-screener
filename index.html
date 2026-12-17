@@ -83,6 +83,9 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 .g .buy .tag{background:#2bf5c41f;color:var(--mint)}.g .sell .tag{background:#ff6b8a1f;color:var(--red)}
 .g .fine{margin:4px 0 12px;text-align:center;font-size:.7rem}
 @media(max-width:480px){.g .duo{grid-template-columns:1fr}}
+#posts{overflow-y:auto}#posts>*{flex:none}
+.post canvas{width:100%;height:auto;display:block;border-radius:12px}
+#posts .fine{margin:4px 0;text-align:center;font-size:.7rem}
 </style>
 </head>
 <body>
@@ -107,38 +110,13 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <input id="amt" type="number" inputmode="decimal" placeholder="Amount in USDT" aria-label="Amount in USDT">
 <div id="res"></div>
 </section>
-<section id="guide" class="g" hidden>
-<div class="coin"><h3><i>1</i>Pick a signal</h3><ul>
-<li>Open <b>Home</b> and choose a coin with a <b>Buy signal</b> or <b>Sell signal</b></li>
-<li>All signals are for <b>crypto spot trading</b></li>
-<li>Trade on a <b>crypto exchange</b>, e.g. <b>Bybit</b></li>
-<li>The newest signals appear first</li>
-<li>Higher <b>24h volume</b> means the coin is easier to buy and sell</li>
-<li><b>Season</b> shows the market direction. Buy signals work best in a <b>Bull</b> season and Sell signals in a <b>Bear</b> season</li></ul></div>
-<div class="coin"><h3><i>2</i>Check its track record</h3><ul>
-<li>Tap <b>Run backtest</b> on the signal card</li>
-<li>Review how past signals on this coin performed</li>
-<li>Prefer coins where most past signals were followed by a strong <b>Move</b></li></ul></div>
-<div class="coin"><h3><i>3</i>Plan your trade</h3><ul>
-<li>Open <b>Calculator</b> and select the coin</li>
-<li>Enter the amount in USDT</li>
-</ul></div>
-<div class="duo">
-<div class="coin buy"><span class="tag">Buy signal</span><h3>4. Place the trade</h3><ul>
-<li>Buy the coin at the current price</li>
-<li>Place a <b>sell limit order</b> at the Potential Exit price</li></ul></div>
-<div class="coin sell"><span class="tag">Sell signal</span><h3>4. Place the trade</h3><ul>
-<li>For sell signals, use <b>margin trading</b></li>
-<li><b>Margin sell</b> the coin at the current price</li>
-<li>Place a <b>buy limit order</b> at the Potential Exit price</li></ul></div></div>
-<div class="coin warn"><h3><i>5</i>Protect your capital</h3><ul>
-<li>Risk only what you can afford to lose</li>
-<li>Trending coins are <b>not</b> buy signals</li>
-<li>Margin trading involves extra costs such as interest, which the Calculator does not include</li></ul></div>
-<div class="coin"><h3>Disclaimer</h3><p>TeQx is an information tool and does not provide financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose. You are responsible for your own decisions.</p></div>
+<section id="posts" hidden>
+<p id="pnote"></p>
+<div id="feed"></div>
+<p class="fine">TeQx is an information tool and does not provide financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose.</p>
 <p class="fine">© 2026 Decriver Technologies</p>
 </section>
-<nav><button data-t="signals" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/></svg>Home</button><button data-t="market"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Trending</button><button data-t="backtest"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M4 4v4h4M12 8v4l3 2"/></svg>Backtest</button><button data-t="calc"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>Calculator</button><button data-t="guide"><svg viewBox="0 0 24 24"><path d="M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1zm0 0v13"/></svg>Guide</button></nav>
+<nav><button data-t="signals" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/></svg>Home</button><button data-t="market"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Trending</button><button data-t="backtest"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M4 4v4h4M12 8v4l3 2"/></svg>Backtest</button><button data-t="calc"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>Calculator</button><button data-t="posts"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 9h.01"/></svg>My Posts</button></nav>
 </main>
 <script>
 const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -180,7 +158,7 @@ function signal(d,i,dir){
 }
 function show(){
   const q=$("q").value.trim().toUpperCase();
-  $("nSig").textContent=hits.length;
+  $("nSig").textContent=hits.length;if(!$("posts").hidden&&hits.length!==shown)drawPosts();
   $("list").innerHTML=hits.filter(h=>h.s.includes(q)).sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>{const buy=h.side==="buy";return `<div class="coin">
 <div class="top"><i>${h.s.slice(0,1)}</i><b>${h.s.slice(0,-4)}/USDT</b><span class="${h.side}">${buy?"Buy signal":"Sell signal"}</span></div>
 <dl><div><dt>Price</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Potential Exit</dt><dd class="exit">${h.avg===null?"No history":"$"+fmt(h.entry*(1+h.avg/100))}</dd></div><div><dt>24h volume</dt><dd>$${(h.vol/1e6).toFixed(1)}M</dd></div></dl>
@@ -316,10 +294,83 @@ async function market(){
     $("movers").innerHTML=top.map(t=>{const ch=+t.price24hPcnt*100;return `<div class="coin"><p class="kv"><b>${t.symbol.slice(0,-4)}/USDT</b><b>$${fmt(+t.lastPrice)}</b></p><p class="kv"><span style="color:${col(ch)}">${ch>0?"+":""}${ch.toFixed(2)}%</span></p></div>`}).join("");
   }catch(e){$("movers").innerHTML="<p>Couldn’t reach Bybit.</p>"}
 }
+let shown=-1;
+const SAMPLES=[{s:"SOLUSDT",side:"buy",price:142.35,entry:138.2,avg:11.8,vol:84.2e6,ts:Date.now()-864e5},{s:"DOGEUSDT",side:"sell",price:.1612,entry:.1688,avg:-9.4,vol:51.7e6,ts:Date.now()-2*864e5}];
+// 1200x630 is Facebook's standard shared-image size
+function drawPost(h,c){
+  const W=1200,H=630;c=c||document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d"),buy=h.side==="buy",tone=buy?"#2bf5c4":"#ff6b8a",F="Sora,system-ui,sans-serif";
+  const rr=(a,b,w,k,r)=>{x.beginPath();x.roundRect(a,b,w,k,r)};
+  const t=(s,a,b,size,w,col,al)=>{x.font=`${w} ${size}px ${F}`;x.fillStyle=col;x.textAlign=al||"left";x.fillText(s,a,b)};
+  const glow=(a,b,r,col)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,col);g.addColorStop(1,"#0000");x.fillStyle=g;x.fillRect(0,0,W,H)};
+  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);glow(0,0,750,"#6d28ff88");glow(W,H,700,"#ff2e9355");
+  let g=x.createLinearGradient(0,0,W,0);[["#6d28ff",0],["#ff2e93",.4],["#ffbd45",.7],["#2bf5c4",1]].forEach(([a,b])=>g.addColorStop(b,a));
+  x.fillStyle=g;x.fillRect(0,0,W,10);
+  // logo
+  x.save();x.translate(56,40);x.scale(.9,.9);
+  g=x.createLinearGradient(0,64,64,0);g.addColorStop(0,"#6d28ff");g.addColorStop(.55,"#ff2e93");g.addColorStop(1,"#ffb020");
+  x.fillStyle=g;rr(0,0,64,64,18);x.fill();
+  x.strokeStyle="#fff";x.lineWidth=5;x.lineCap="round";x.stroke(new Path2D("M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22"));
+  x.fillStyle="#2bf5c4";x.beginPath();x.arc(54,17,5,0,7);x.fill();x.restore();
+  t("TeQx",130,86,40,800,"#fff");
+  // signal tag
+  rr(W-326,40,270,56,28);x.fillStyle=tone+"26";x.fill();x.strokeStyle=tone;x.lineWidth=2;x.stroke();
+  t(buy?"BUY SIGNAL":"SELL SIGNAL",W-191,78,24,800,tone,"center");
+  // pair + average move
+  const pair=h.s.slice(0,-4)+"/USDT",size=Math.min(96,Math.floor(620/(pair.length*.64)));
+  t(pair,60,235,size,800,"#fff");
+  // move in the signal's favour since entry: up for Buy, down for Sell
+  const mv=+((h.price/h.entry-1)*100*(buy?1:-1)).toFixed(1);
+  t((mv>=0?"+":"")+mv.toFixed(1)+"%",56,375,130,800,mv>=0?"#2bf5c4":"#ff6b8a");
+  t("Current Gain so far",60,425,28,600,"#a9a3d1");
+  // numbers panel
+  rr(690,140,450,360,28);x.fillStyle="#ffffff14";x.fill();x.strokeStyle="#ffffff26";x.lineWidth=2;x.stroke();
+  const exit=h.avg===null?"–":"$"+fmt(h.entry*(1+h.avg/100));
+  [["Entry price","$"+fmt(h.entry)],["Price now","$"+fmt(h.price)],["Potential Exit",exit,"#ffbd45"],["24h volume","$"+(h.vol/1e6).toFixed(1)+"M"]].forEach(([a,b,col],i)=>{
+    const y=215+i*85;t(a,730,y,26,400,"#a9a3d1");t(b,1100,y,32,800,col||"#fff","right");
+    if(i<3){x.fillStyle="#ffffff1f";x.fillRect(730,y+30,370,2)}
+  });
+  t("Active from "+new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),60,560,26,600,"#fff");
+  t("Not financial advice. Crypto is volatile, only trade what you can afford to lose.",60,598,20,400,"#a9a3d1");
+  return c;
+}
+function savePost(c,h,done){
+  const name=`TeQx-${h.s.slice(0,-4)}-${h.side}.png`;
+  c.toBlob(async b=>{
+    const f=new File([b],name,{type:"image/png"});
+    if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f]});done();return}catch(e){if(e.name==="AbortError")return}
+    }
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1e4);done();
+  },"image/png");
+}
+const frozen=new Map(), key=h=>h.s+h.side+h.ts;
+let cards=[];
+function paint(k){k.shot=frozen.get(key(k.h))||{...k.h};drawPost(k.shot,k.c)}
+// live images repaint with the latest price until they have been downloaded
+function refreshPosts(){if(!$("posts").hidden&&hits.length)cards.forEach(k=>{if(!frozen.has(key(k.h)))paint(k)})}
+async function drawPosts(){
+  if($("posts").hidden) return;
+  shown=hits.length;
+  try{await Promise.all(["400","600","800"].map(w=>document.fonts.load(w+" 20px Sora")))}catch(e){}
+  const live=hits.length>0, list=live?hits.slice().sort((a,b)=>b.ts-a.ts||b.vol-a.vol):SAMPLES;
+  $("pnote").textContent=live?"Images update live until you download them. Tap Download / Share to save one.":"No live signals yet. These are sample posts; real ones appear here as signals are found.";
+  cards=list.map(h=>{
+    const d=document.createElement("div");d.className="coin post";
+    const k={h,c:document.createElement("canvas"),d},b=document.createElement("button");
+    const label=()=>live?(frozen.has(key(h))?"Downloaded · tap to download again":"Download / Share"):"Sample preview";
+    paint(k);b.className="go test";b.textContent=label();
+    if(live) b.onclick=()=>{const s=k.shot;savePost(k.c,h,()=>{frozen.set(key(h),s);paint(k);b.textContent=label()})};
+    else b.disabled=true;
+    d.append(k.c,b);return k;
+  });
+  $("feed").replaceChildren(...cards.map(k=>k.d));
+}
 all("nav button").forEach(b=>b.onclick=()=>{
   all("nav button").forEach(x=>x.classList.toggle("on",x===b));
   all("main>section").forEach(x=>x.hidden=x.id!==b.dataset.t);
-  market();
+  market();drawPosts();
 });
 setInterval(market,5000);
 setInterval(async()=>{
@@ -327,7 +378,7 @@ setInterval(async()=>{
   try{
     const last=new Map((await get("tickers?category=spot")).map(t=>[t.symbol,+t.lastPrice]));
     hits.forEach(h=>h.price=last.get(h.s)||h.price);
-    const top=$("list").scrollTop;show();$("list").scrollTop=top;
+    const top=$("list").scrollTop;show();$("list").scrollTop=top;refreshPosts();
     calc();
   }catch(e){}
 },5000);
