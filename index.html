@@ -88,7 +88,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 #posts .fine{margin:4px 0;text-align:center;font-size:.7rem}
 .go.alt{background:#ffffff14;color:#fff;border:1px solid #ffffff26}
 .cap{white-space:pre-line;margin:12px 0 0;font-size:.78rem}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}
 .tabs button{font:600 .72rem Sora,system-ui,sans-serif;padding:9px 4px;border:1px solid #ffffff26;border-radius:10px;background:none;color:var(--muted)}
 .tabs .on{background:linear-gradient(100deg,#6d28ff,var(--pink));color:#fff;border-color:transparent}
 .post canvas.story{width:68%;margin:0 auto}
@@ -357,8 +357,8 @@ function drawPost(h,c){
   t("Not financial advice. Only trade what you can afford to lose.",64,577,17,400,"#a9a3d1");
   return c;
 }
-// 1080x1920 Story: same design as the feed post, kept inside Facebook's top and bottom safe zones
-function drawStory(h,c){
+// 1080x1920 Story (and TikTok, tt=true): same design as the feed post, kept inside Facebook's top and bottom safe zones
+function drawStory(h,c,tt){
   const W=1080,H=1920;c=c||document.createElement("canvas");c.width=W;c.height=H;
   const x=c.getContext("2d"),buy=h.side==="buy",tone=buy?"#2bf5c4":"#ff6b8a",F="Sora,system-ui,sans-serif";
   const rr=(a,b,w,k,r)=>{x.beginPath();x.roundRect(a,b,w,k,r)};
@@ -366,6 +366,8 @@ function drawStory(h,c){
   const glow=(a,b,r,col)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,col);g.addColorStop(1,"#0000");x.fillStyle=g;x.fillRect(0,0,W,H)};
   x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);
   let g;
+  // TikTok: shrink the layout into its safe area (clear of the caption below and the buttons at the right)
+  if(tt) x.setTransform(.94,0,0,.94,60-80*.94,200-270*.94);
   // logo
   x.save();x.translate(80,270);x.scale(1.375,1.375);
   x.fillStyle="#ff2e93";rr(0,0,64,64,18);x.fill();
@@ -391,7 +393,7 @@ function drawStory(h,c){
   return c;
 }
 function savePost(c,h,done){
-  const name=`TeQx-${h.s.slice(0,-4)}-${h.side}${c.height>c.width?"-story":""}.png`;
+  const name=`TeQx-${h.s.slice(0,-4)}-${h.side}${c.dataset.tiktok?"-tiktok":c.height>c.width?"-story":""}.png`;
   c.toBlob(b=>{
     const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;
     document.body.append(a);a.click();a.remove();
@@ -401,7 +403,7 @@ function savePost(c,h,done){
 }
 const files=new Map(), frozen=new Map(), key=(h,f)=>h.s+h.side+h.ts+(f||"feed");
 let cards=[];
-function paint(k){k.shot=frozen.get(key(k.h,k.fmt))||{...k.h};(k.fmt==="story"?drawStory:drawPost)(k.shot,k.cv[k.fmt])}
+function paint(k){k.shot=frozen.get(key(k.h,k.fmt))||{...k.h};(k.fmt==="feed"?drawPost:(a,b)=>drawStory(a,b,k.fmt==="tiktok"))(k.shot,k.cv[k.fmt])}
 // the shown image repaints with the latest price until it has been downloaded
 function refreshPosts(){if(!$("posts").hidden&&hits.length)cards.forEach(k=>{if(!frozen.has(key(k.h,k.fmt)))paint(k)})}
 // Caption: what the signal is, when it started, what the last one did
@@ -427,24 +429,24 @@ async function drawPosts(){
   shown=hits.length;
   try{await Promise.all(["400","600","800"].map(w=>document.fonts.load(w+" 20px Sora")))}catch(e){}
   const live=hits.length>0, list=live?hits.slice().sort((a,b)=>b.ts-a.ts||b.vol-a.vol):SAMPLES;
-  $("pnote").textContent=live?"Pick Feed or Story above each image. Images update live until you download them. Download saves the image and copies the caption, then Share appears.":"No live signals yet. These are sample posts; real ones appear here as signals are found.";
+  $("pnote").textContent=live?"Pick Feed, Story or TikTok above each image. Images update live until you download them. Download saves the image and copies the caption, then Share appears.":"No live signals yet. These are sample posts; real ones appear here as signals are found.";
   cards=list.map(h=>{
     const d=document.createElement("div");d.className="coin post";
-    const k={h,d,fmt:"feed",cv:{feed:document.createElement("canvas"),story:document.createElement("canvas")}};
-    k.cv.story.className="story";
+    const k={h,d,fmt:"feed",cv:{feed:document.createElement("canvas"),story:document.createElement("canvas"),tiktok:document.createElement("canvas")}};
+    k.cv.story.className="story";k.cv.tiktok.className="story";k.cv.tiktok.dataset.tiktok="1";
     const tabs=document.createElement("div"),b=document.createElement("button"),cb=document.createElement("button"),p=document.createElement("p"),cap=caption(h),sb=document.createElement("button");
     sb.className="go test";sb.textContent="Share";
     const canShare=()=>{const f=files.get(key(h,k.fmt));return !!(f&&navigator.canShare&&navigator.canShare({files:[f]}))};
     sb.onclick=()=>{clip(cap);navigator.share({files:[files.get(key(h,k.fmt))],text:cap}).catch(()=>{})};
     tabs.className="tabs";
     const label=()=>live?(frozen.has(key(h,k.fmt))?"Downloaded · caption copied":"Download"):"Sample preview";
-    const pick=f=>{k.fmt=f;k.cv.feed.hidden=f!=="feed";k.cv.story.hidden=f!=="story";paint(k);b.textContent=label();sb.hidden=!canShare();[...tabs.children].forEach(t=>t.classList.toggle("on",t.dataset.f===f))};
-    [["feed","Feed 2400×1260"],["story","Story 1080×1920"]].forEach(([f,n])=>{const t=document.createElement("button");t.textContent=n;t.dataset.f=f;t.onclick=()=>pick(f);tabs.append(t)});
+    const pick=f=>{k.fmt=f;k.cv.feed.hidden=f!=="feed";k.cv.story.hidden=f!=="story";k.cv.tiktok.hidden=f!=="tiktok";paint(k);b.textContent=label();sb.hidden=!canShare();[...tabs.children].forEach(t=>t.classList.toggle("on",t.dataset.f===f))};
+    [["feed","Feed 2400×1260"],["story","Story 1080×1920"],["tiktok","TikTok 1080×1920"]].forEach(([f,n])=>{const t=document.createElement("button");t.textContent=n;t.dataset.f=f;t.onclick=()=>pick(f);tabs.append(t)});
     b.className="go test";
     if(live) b.onclick=()=>{const f=k.fmt,sh=k.shot;clip(cap);savePost(k.cv[f],h,file=>{files.set(key(h,f),file);frozen.set(key(h,f),sh);paint(k);b.textContent=label();sb.hidden=!canShare()})};
     else b.disabled=true;
     p.className="cap";p.textContent=cap;cb.className="go alt test";cb.textContent="Copy caption";cb.onclick=()=>copyText(cap,cb);
-    d.append(tabs,k.cv.feed,k.cv.story,b,sb,cb,p);pick("feed");return k;
+    d.append(tabs,k.cv.feed,k.cv.story,k.cv.tiktok,b,sb,cb,p);pick("feed");return k;
   });
   $("feed").replaceChildren(...cards.map(k=>k.d));
 }
