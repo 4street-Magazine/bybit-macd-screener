@@ -66,7 +66,7 @@ nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;st
 :root{color-scheme:dark}
 input{-webkit-appearance:none;appearance:none;background-color:var(--panel)!important;color:#fff!important}
 input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-text-fill-color:#fff}
-.test{display:block;width:100%;margin-top:12px}
+.test{display:block;width:100%;margin-top:12px}.test[hidden]{display:none}
 .g h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:1rem;font-weight:600}
 .g h3 i{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,#6d28ff,var(--pink));font-style:normal;font-size:.8rem}
 .g ul{list-style:none;margin:8px 0 0;padding:0}
@@ -380,18 +380,16 @@ function drawStory(h,c){
   t("~ Robin Chapakazi",1000,1670,28,400,"#a9a3d1b3","right");
   return c;
 }
-function savePost(c,h,done,cap){
+function savePost(c,h,done){
   const name=`TeQx-${h.s.slice(0,-4)}-${h.side}${c.height>c.width?"-story":""}.png`;
-  c.toBlob(async b=>{
-    const f=new File([b],name,{type:"image/png"});
-    if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){
-      try{await navigator.share({files:[f],text:cap});done();return}catch(e){if(e.name==="AbortError")return}
-    }
-    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1e4);done();
+  c.toBlob(b=>{
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
+    done(new File([b],name,{type:"image/png"}));
   },"image/png");
 }
-const frozen=new Map(), key=(h,f)=>h.s+h.side+h.ts+(f||"feed");
+const files=new Map(), frozen=new Map(), key=(h,f)=>h.s+h.side+h.ts+(f||"feed");
 let cards=[];
 function paint(k){k.shot=frozen.get(key(k.h,k.fmt))||{...k.h};(k.fmt==="story"?drawStory:drawPost)(k.shot,k.cv[k.fmt])}
 // the shown image repaints with the latest price until it has been downloaded
@@ -403,9 +401,9 @@ function caption(h){
   return [`📊 ${C}/USDT is indicating a ${buy?"buy":"sell"} signal.`,
     `The signal gained activity from ${when} at $${fmt(h.entry)}.`,
     h.last==null?"":`The last time such a signal was detected on ${C}, the price moved as much as ${Math.abs(h.last).toFixed(1)}% in its direction within 30 days.`,
-    "Let's see what this one has got for us! 👀",
+    "Let's see what this one has got for us this time! 👀",
     "Not financial advice. Crypto can be volatile, so only trade what you can afford to lose.",
-    `#Crypto #${C} #CryptoTrading #TeQx`].filter(Boolean).join("\n\n");
+    `#CryptoSignal #${C} #CryptoTrading #TeQx`].filter(Boolean).join("\n\n");
 }
 async function clip(t){
   try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove()}
@@ -419,21 +417,24 @@ async function drawPosts(){
   shown=hits.length;
   try{await Promise.all(["400","600","800"].map(w=>document.fonts.load(w+" 20px Sora")))}catch(e){}
   const live=hits.length>0, list=live?hits.slice().sort((a,b)=>b.ts-a.ts||b.vol-a.vol):SAMPLES;
-  $("pnote").textContent=live?"Pick Feed or Story above each image. Images update live until you download them, and Download / Share also copies the caption.":"No live signals yet. These are sample posts; real ones appear here as signals are found.";
+  $("pnote").textContent=live?"Pick Feed or Story above each image. Images update live until you download them. Download saves the image and copies the caption, then Share appears.":"No live signals yet. These are sample posts; real ones appear here as signals are found.";
   cards=list.map(h=>{
     const d=document.createElement("div");d.className="coin post";
     const k={h,d,fmt:"feed",cv:{feed:document.createElement("canvas"),story:document.createElement("canvas")}};
     k.cv.story.className="story";
-    const tabs=document.createElement("div"),b=document.createElement("button"),cb=document.createElement("button"),p=document.createElement("p"),cap=caption(h);
+    const tabs=document.createElement("div"),b=document.createElement("button"),cb=document.createElement("button"),p=document.createElement("p"),cap=caption(h),sb=document.createElement("button");
+    sb.className="go test";sb.textContent="Share";
+    const canShare=()=>{const f=files.get(key(h,k.fmt));return !!(f&&navigator.canShare&&navigator.canShare({files:[f]}))};
+    sb.onclick=()=>{clip(cap);navigator.share({files:[files.get(key(h,k.fmt))],text:cap}).catch(()=>{})};
     tabs.className="tabs";
-    const label=()=>live?(frozen.has(key(h,k.fmt))?"Downloaded · caption copied":"Download / Share"):"Sample preview";
-    const pick=f=>{k.fmt=f;k.cv.feed.hidden=f!=="feed";k.cv.story.hidden=f!=="story";paint(k);b.textContent=label();[...tabs.children].forEach(t=>t.classList.toggle("on",t.dataset.f===f))};
+    const label=()=>live?(frozen.has(key(h,k.fmt))?"Downloaded · caption copied":"Download"):"Sample preview";
+    const pick=f=>{k.fmt=f;k.cv.feed.hidden=f!=="feed";k.cv.story.hidden=f!=="story";paint(k);b.textContent=label();sb.hidden=!canShare();[...tabs.children].forEach(t=>t.classList.toggle("on",t.dataset.f===f))};
     [["feed","Feed 1200×630"],["story","Story 1080×1920"]].forEach(([f,n])=>{const t=document.createElement("button");t.textContent=n;t.dataset.f=f;t.onclick=()=>pick(f);tabs.append(t)});
     b.className="go test";
-    if(live) b.onclick=()=>{const f=k.fmt,sh=k.shot;clip(cap);savePost(k.cv[f],h,()=>{frozen.set(key(h,f),sh);paint(k);b.textContent=label()},cap)};
+    if(live) b.onclick=()=>{const f=k.fmt,sh=k.shot;clip(cap);savePost(k.cv[f],h,file=>{files.set(key(h,f),file);frozen.set(key(h,f),sh);paint(k);b.textContent=label();sb.hidden=!canShare()})};
     else b.disabled=true;
     p.className="cap";p.textContent=cap;cb.className="go alt test";cb.textContent="Copy caption";cb.onclick=()=>copyText(cap,cb);
-    d.append(tabs,k.cv.feed,k.cv.story,b,cb,p);pick("feed");return k;
+    d.append(tabs,k.cv.feed,k.cv.story,b,sb,cb,p);pick("feed");return k;
   });
   $("feed").replaceChildren(...cards.map(k=>k.d));
 }
