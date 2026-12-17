@@ -86,12 +86,19 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 #posts{overflow-y:auto}#posts>*{flex:none}
 .post canvas{width:100%;height:auto;display:block;border-radius:12px}
 #posts .fine{margin:4px 0;text-align:center;font-size:.7rem}
+.go.alt{background:#ffffff14;color:#fff;border:1px solid #ffffff26}
+.cap{white-space:pre-line;margin:12px 0 0;font-size:.78rem}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.tabs button{font:600 .72rem Sora,system-ui,sans-serif;padding:9px 4px;border:1px solid #ffffff26;border-radius:10px;background:none;color:var(--muted)}
+.tabs .on{background:linear-gradient(100deg,#6d28ff,var(--pink));color:#fff;border-color:transparent}
+.post canvas.story{width:68%;margin:0 auto}
+.post canvas[hidden]{display:none}
 </style>
 </head>
 <body>
 <main>
 <header><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#6d28ff"/><stop offset=".55" stop-color="#ff2e93"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g)"/><path d="M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="54" cy="17" r="5" fill="#2bf5c4"/></svg><h1>TeQx</h1></header>
-<p>Spot trading Intelligence</p>
+<p>Crypto Trading Intelligence</p>
 <section id="signals">
 <div class="stats"><div>Signals<b id="nSig">0</b></div><div>Coins to scan<b id="nAll">–</b></div><div>Season<b id="season">–</b></div></div>
 <input id="q" type="search" placeholder="Search coin" aria-label="Search coin">
@@ -187,8 +194,8 @@ async function scan(){
           if(n<199||(up?d.m[n]<=d.sig[n]||price<=d.ma[n]:d.m[n]>=d.sig[n]||price>=d.ma[n])) continue;
           const x=[n,n-1,n-2,n-3,n-4].find(j=>signal(d,j,dir));
           if(x===undefined) continue;
-          const full=await candles(t.symbol,1300);
-          found.push({avg:average(history(full,prep(full)),up),side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
+          const full=await candles(t.symbol,1300), tr=history(full,prep(full)), lt=tr.find(z=>z.up===up&&!z.open);
+          found.push({avg:average(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
           show();
         }
       }catch(e){failed++}
@@ -295,7 +302,7 @@ async function market(){
   }catch(e){$("movers").innerHTML="<p>Couldn’t reach Bybit.</p>"}
 }
 let shown=-1;
-const SAMPLES=[{s:"SOLUSDT",side:"buy",price:142.35,entry:138.2,avg:11.8,vol:84.2e6,ts:Date.now()-864e5},{s:"DOGEUSDT",side:"sell",price:.1612,entry:.1688,avg:-9.4,vol:51.7e6,ts:Date.now()-2*864e5}];
+const SAMPLES=[{s:"SOLUSDT",side:"buy",price:142.35,entry:138.2,avg:11.8,last:9.4,vol:84.2e6,ts:Date.now()-864e5},{s:"DOGEUSDT",side:"sell",price:.1612,entry:.1688,avg:-9.4,last:-7.6,vol:51.7e6,ts:Date.now()-2*864e5}];
 // 1200x630 is Facebook's standard shared-image size
 function drawPost(h,c){
   const W=1200,H=630;c=c||document.createElement("canvas");c.width=W;c.height=H;
@@ -303,67 +310,124 @@ function drawPost(h,c){
   const rr=(a,b,w,k,r)=>{x.beginPath();x.roundRect(a,b,w,k,r)};
   const t=(s,a,b,size,w,col,al)=>{x.font=`${w} ${size}px ${F}`;x.fillStyle=col;x.textAlign=al||"left";x.fillText(s,a,b)};
   const glow=(a,b,r,col)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,col);g.addColorStop(1,"#0000");x.fillStyle=g;x.fillRect(0,0,W,H)};
-  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);glow(0,0,750,"#6d28ff88");glow(W,H,700,"#ff2e9355");
+  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);glow(0,0,750,"#6d28ff88");glow(W,H,450,"#ff2e9318");
   let g=x.createLinearGradient(0,0,W,0);[["#6d28ff",0],["#ff2e93",.4],["#ffbd45",.7],["#2bf5c4",1]].forEach(([a,b])=>g.addColorStop(b,a));
   x.fillStyle=g;x.fillRect(0,0,W,10);
   // logo
-  x.save();x.translate(56,40);x.scale(.9,.9);
+  x.save();x.translate(60,46);x.scale(.9,.9);
   g=x.createLinearGradient(0,64,64,0);g.addColorStop(0,"#6d28ff");g.addColorStop(.55,"#ff2e93");g.addColorStop(1,"#ffb020");
   x.fillStyle=g;rr(0,0,64,64,18);x.fill();
   x.strokeStyle="#fff";x.lineWidth=5;x.lineCap="round";x.stroke(new Path2D("M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22"));
   x.fillStyle="#2bf5c4";x.beginPath();x.arc(54,17,5,0,7);x.fill();x.restore();
-  t("TeQx",130,86,40,800,"#fff");
+  t("TeQx",138,76,40,800,"#fff");t("Crypto Trading Intelligence",138,106,20,600,"#a9a3d1");
   // signal tag
-  rr(W-326,40,270,56,28);x.fillStyle=tone+"26";x.fill();x.strokeStyle=tone;x.lineWidth=2;x.stroke();
-  t(buy?"BUY SIGNAL":"SELL SIGNAL",W-191,78,24,800,tone,"center");
+  rr(W-330,48,270,56,28);x.fillStyle=tone+"26";x.fill();x.strokeStyle=tone;x.lineWidth=2;x.stroke();
+  t(buy?"BUY SIGNAL":"SELL SIGNAL",W-195,86,24,800,tone,"center");
   // pair + average move
-  const pair=h.s.slice(0,-4)+"/USDT",size=Math.min(96,Math.floor(620/(pair.length*.64)));
-  t(pair,60,235,size,800,"#fff");
+  const pair=h.s.slice(0,-4)+"/USDT",size=Math.min(88,Math.floor(560/(pair.length*.64)));
+  t(pair,60,255,size,800,"#fff");
   // move in the signal's favour since entry: up for Buy, down for Sell
   const mv=+((h.price/h.entry-1)*100*(buy?1:-1)).toFixed(1);
-  t((mv>=0?"+":"")+mv.toFixed(1)+"%",56,375,130,800,mv>=0?"#2bf5c4":"#ff6b8a");
-  t("Current Gain so far",60,425,28,600,"#a9a3d1");
+  const bg=(mv>=0?"+":"")+mv.toFixed(1)+"%";x.font="800 120px "+F;
+  t(bg,56,395,Math.min(120,Math.floor(120*580/x.measureText(bg).width)),800,mv>=0?"#2bf5c4":"#ff6b8a");
+  t("Current Gain so far",60,450,28,600,"#a9a3d1");
   // numbers panel
-  rr(690,140,450,360,28);x.fillStyle="#ffffff14";x.fill();x.strokeStyle="#ffffff26";x.lineWidth=2;x.stroke();
+  rr(690,150,450,370,28);x.fillStyle="#ffffff14";x.fill();x.strokeStyle="#ffffff26";x.lineWidth=2;x.stroke();
   const exit=h.avg===null?"–":"$"+fmt(h.entry*(1+h.avg/100));
   [["Entry price","$"+fmt(h.entry)],["Price now","$"+fmt(h.price)],["Potential Exit",exit,"#ffbd45"],["24h volume","$"+(h.vol/1e6).toFixed(1)+"M"]].forEach(([a,b,col],i)=>{
-    const y=215+i*85;t(a,730,y,26,400,"#a9a3d1");t(b,1100,y,32,800,col||"#fff","right");
-    if(i<3){x.fillStyle="#ffffff1f";x.fillRect(730,y+30,370,2)}
+    const y=230+i*86;t(a,730,y,26,400,"#a9a3d1");t(b,1100,y,32,800,col||"#fff","right");
+    if(i<3){x.fillStyle="#ffffff1f";x.fillRect(730,y+32,370,2)}
   });
-  t("Active from "+new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),60,560,26,600,"#fff");
-  t("Not financial advice. Crypto is volatile, only trade what you can afford to lose.",60,598,20,400,"#a9a3d1");
+  t("Active from "+new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),60,570,26,600,"#fff");
+  t("Not financial advice. Crypto is volatile, only trade what you can afford to lose.",60,604,20,400,"#a9a3d1");
+  t("~ Robin Chapakazi",1140,604,20,400,"#a9a3d1b3","right");
   return c;
 }
-function savePost(c,h,done){
-  const name=`TeQx-${h.s.slice(0,-4)}-${h.side}.png`;
+// 1080x1920 Story: content stays inside Facebook's top and bottom safe zones
+function drawStory(h,c){
+  const W=1080,H=1920;c=c||document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d"),buy=h.side==="buy",tone=buy?"#2bf5c4":"#ff6b8a",F="Sora,system-ui,sans-serif";
+  const rr=(a,b,w,k,r)=>{x.beginPath();x.roundRect(a,b,w,k,r)};
+  const t=(s,a,b,size,w,col,al)=>{x.font=`${w} ${size}px ${F}`;x.fillStyle=col;x.textAlign=al||"left";x.fillText(s,a,b)};
+  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);
+  [["#6d28ff",80],["#ff2e93",200],["#ffbd45",320],["#2bf5c4",440]].forEach(([a,b])=>{x.fillStyle=a;x.fillRect(b,296,120,8)});
+  x.save();x.translate(80,340);x.scale(1.3,1.3);
+  let g=x.createLinearGradient(0,64,64,0);g.addColorStop(0,"#6d28ff");g.addColorStop(.55,"#ff2e93");g.addColorStop(1,"#ffb020");
+  x.fillStyle=g;rr(0,0,64,64,18);x.fill();
+  x.strokeStyle="#fff";x.lineWidth=5;x.lineCap="round";x.stroke(new Path2D("M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22"));
+  x.fillStyle="#2bf5c4";x.beginPath();x.arc(54,17,5,0,7);x.fill();x.restore();
+  t("TeQx",190,390,56,800,"#fff");t("Crypto Trading Intelligence",190,428,28,600,"#a9a3d1");
+  rr(80,480,360,72,36);x.fillStyle=tone+"26";x.fill();x.strokeStyle=tone;x.lineWidth=3;x.stroke();
+  t(buy?"BUY SIGNAL":"SELL SIGNAL",260,528,32,800,tone,"center");
+  const pair=h.s.slice(0,-4)+"/USDT";t(pair,80,690,Math.min(130,Math.floor(900/(pair.length*.64))),800,"#fff");
+  const mv=+((h.price/h.entry-1)*100*(buy?1:-1)).toFixed(1),bg=(mv>=0?"+":"")+mv.toFixed(1)+"%";
+  x.font="800 260px "+F;t(bg,74,900,Math.min(260,Math.floor(260*880/x.measureText(bg).width)),800,mv>=0?"#2bf5c4":"#ff6b8a");
+  t("Current Gain so far",80,968,44,600,"#a9a3d1");
+  rr(80,1030,920,470,40);x.fillStyle="#ffffff14";x.fill();x.strokeStyle="#ffffff26";x.lineWidth=3;x.stroke();
+  const exit=h.avg===null?"–":"$"+fmt(h.entry*(1+h.avg/100));
+  [["Entry price","$"+fmt(h.entry)],["Price now","$"+fmt(h.price)],["Potential Exit",exit,"#ffbd45"],["24h volume","$"+(h.vol/1e6).toFixed(1)+"M"]].forEach(([a,b,col],i)=>{
+    const y=1110+i*110;t(a,120,y,38,400,"#a9a3d1");t(b,960,y,48,800,col||"#fff","right");
+    if(i<3){x.fillStyle="#ffffff1f";x.fillRect(120,y+36,840,3)}
+  });
+  t("Active from "+new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),80,1560,38,600,"#fff");
+  t("Not financial advice. Crypto is volatile,",80,1610,28,400,"#a9a3d1");t("only trade what you can afford to lose.",80,1648,28,400,"#a9a3d1");
+  t("~ Robin Chapakazi",1000,1648,30,400,"#a9a3d1b3","right");
+  return c;
+}
+function savePost(c,h,done,cap){
+  const name=`TeQx-${h.s.slice(0,-4)}-${h.side}${c.height>c.width?"-story":""}.png`;
   c.toBlob(async b=>{
     const f=new File([b],name,{type:"image/png"});
     if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){
-      try{await navigator.share({files:[f]});done();return}catch(e){if(e.name==="AbortError")return}
+      try{await navigator.share({files:[f],text:cap});done();return}catch(e){if(e.name==="AbortError")return}
     }
     const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1e4);done();
   },"image/png");
 }
-const frozen=new Map(), key=h=>h.s+h.side+h.ts;
+const frozen=new Map(), key=(h,f)=>h.s+h.side+h.ts+(f||"feed");
 let cards=[];
-function paint(k){k.shot=frozen.get(key(k.h))||{...k.h};drawPost(k.shot,k.c)}
-// live images repaint with the latest price until they have been downloaded
-function refreshPosts(){if(!$("posts").hidden&&hits.length)cards.forEach(k=>{if(!frozen.has(key(k.h)))paint(k)})}
+function paint(k){k.shot=frozen.get(key(k.h,k.fmt))||{...k.h};(k.fmt==="story"?drawStory:drawPost)(k.shot,k.cv[k.fmt])}
+// the shown image repaints with the latest price until it has been downloaded
+function refreshPosts(){if(!$("posts").hidden&&hits.length)cards.forEach(k=>{if(!frozen.has(key(k.h,k.fmt)))paint(k)})}
+// Caption: what the signal is, when it started, what the last one did
+function caption(h){
+  const C=h.s.slice(0,-4),buy=h.side==="buy";
+  const when=new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
+  return [`📊 ${C}/USDT is indicating a ${buy?"buy":"sell"} signal.`,
+    `The signal gained activity from ${when} at $${fmt(h.entry)}.`,
+    h.last==null?"":`The last time such a signal was detected on ${C}, the price moved as much as ${Math.abs(h.last).toFixed(1)}% in its direction within 30 days.`,
+    "Let's see what this one has got for us! 👀",
+    "Not financial advice. Crypto can be volatile, so only trade what you can afford to lose.",
+    `#Crypto #${C} #CryptoTrading #TeQx`].filter(Boolean).join("\n\n");
+}
+async function clip(t){
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove()}
+}
+async function copyText(t,b){
+  await clip(t);
+  b.textContent="Caption copied ✓";setTimeout(()=>b.textContent="Copy caption",2000);
+}
 async function drawPosts(){
   if($("posts").hidden) return;
   shown=hits.length;
   try{await Promise.all(["400","600","800"].map(w=>document.fonts.load(w+" 20px Sora")))}catch(e){}
   const live=hits.length>0, list=live?hits.slice().sort((a,b)=>b.ts-a.ts||b.vol-a.vol):SAMPLES;
-  $("pnote").textContent=live?"Images update live until you download them. Tap Download / Share to save one.":"No live signals yet. These are sample posts; real ones appear here as signals are found.";
+  $("pnote").textContent=live?"Pick Feed or Story above each image. Images update live until you download them, and Download / Share also copies the caption.":"No live signals yet. These are sample posts; real ones appear here as signals are found.";
   cards=list.map(h=>{
     const d=document.createElement("div");d.className="coin post";
-    const k={h,c:document.createElement("canvas"),d},b=document.createElement("button");
-    const label=()=>live?(frozen.has(key(h))?"Downloaded · tap to download again":"Download / Share"):"Sample preview";
-    paint(k);b.className="go test";b.textContent=label();
-    if(live) b.onclick=()=>{const s=k.shot;savePost(k.c,h,()=>{frozen.set(key(h),s);paint(k);b.textContent=label()})};
+    const k={h,d,fmt:"feed",cv:{feed:document.createElement("canvas"),story:document.createElement("canvas")}};
+    k.cv.story.className="story";
+    const tabs=document.createElement("div"),b=document.createElement("button"),cb=document.createElement("button"),p=document.createElement("p"),cap=caption(h);
+    tabs.className="tabs";
+    const label=()=>live?(frozen.has(key(h,k.fmt))?"Downloaded · caption copied":"Download / Share"):"Sample preview";
+    const pick=f=>{k.fmt=f;k.cv.feed.hidden=f!=="feed";k.cv.story.hidden=f!=="story";paint(k);b.textContent=label();[...tabs.children].forEach(t=>t.classList.toggle("on",t.dataset.f===f))};
+    [["feed","Feed 1200×630"],["story","Story 1080×1920"]].forEach(([f,n])=>{const t=document.createElement("button");t.textContent=n;t.dataset.f=f;t.onclick=()=>pick(f);tabs.append(t)});
+    b.className="go test";
+    if(live) b.onclick=()=>{const f=k.fmt,sh=k.shot;clip(cap);savePost(k.cv[f],h,()=>{frozen.set(key(h,f),sh);paint(k);b.textContent=label()},cap)};
     else b.disabled=true;
-    d.append(k.c,b);return k;
+    p.className="cap";p.textContent=cap;cb.className="go alt test";cb.textContent="Copy caption";cb.onclick=()=>copyText(cap,cb);
+    d.append(tabs,k.cv.feed,k.cv.story,b,cb,p);pick("feed");return k;
   });
   $("feed").replaceChildren(...cards.map(k=>k.d));
 }
