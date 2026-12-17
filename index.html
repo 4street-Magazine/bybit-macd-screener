@@ -195,7 +195,7 @@ async function scan(){
           const x=[n,n-1,n-2,n-3,n-4].find(j=>signal(d,j,dir));
           if(x===undefined) continue;
           const full=await candles(t.symbol,1300), tr=history(full,prep(full)), lt=tr.find(z=>z.up===up&&!z.open);
-          found.push({avg:average(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
+          found.push({avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
           show();
         }
       }catch(e){failed++}
@@ -229,6 +229,18 @@ function history(k,d){
 function average(trades,up){
   const t=trades.filter(x=>x.up===up&&!x.open);
   return t.length?t.reduce((a,x)=>a+x.move,0)/t.length:null;
+}
+// Average days from signal to best price over completed windows, or null
+function avgDays(trades,up){
+  const t=trades.filter(x=>x.up===up&&!x.open);
+  return t.length?Math.round(t.reduce((a,x)=>a+(x.at-x.i),0)/t.length):null;
+}
+// Estimated profit on a capital amount if the average move is reached: 0.1% fee each side
+const px=n=>n>=1?n.toFixed(2):fmt(n);
+function estProfit(h,a){
+  if(h.avg===null) return null;
+  const r=1+h.avg/100;
+  return h.side==="buy"?a*(r*0.999*0.999-1):a*(1-r-0.001-r*0.001);
 }
 let tested="", run=0;
 async function backtest(auto){
@@ -302,45 +314,41 @@ async function market(){
   }catch(e){$("movers").innerHTML="<p>Couldn’t reach Bybit.</p>"}
 }
 let shown=-1;
-const SAMPLES=[{s:"SOLUSDT",side:"buy",price:142.35,entry:138.2,avg:11.8,last:9.4,vol:84.2e6,ts:Date.now()-864e5},{s:"DOGEUSDT",side:"sell",price:.1612,entry:.1688,avg:-9.4,last:-7.6,vol:51.7e6,ts:Date.now()-2*864e5}];
-// 1200x630 is Facebook's standard shared-image size
+const SAMPLES=[{s:"SOLUSDT",side:"buy",price:142.35,entry:138.2,avg:11.8,days:12,last:9.4,vol:84.2e6,ts:Date.now()-864e5},{s:"DOGEUSDT",side:"sell",price:.1612,entry:.1688,avg:-9.4,days:9,last:-7.6,vol:51.7e6,ts:Date.now()-2*864e5}];
+// Feed post is drawn on a 1200x630 layout at 2x (2400x1260) for a sharper image
 function drawPost(h,c){
-  const W=1200,H=630;c=c||document.createElement("canvas");c.width=W;c.height=H;
-  const x=c.getContext("2d"),buy=h.side==="buy",tone=buy?"#2bf5c4":"#ff6b8a",F="Sora,system-ui,sans-serif";
+  const W=1200,H=630;c=c||document.createElement("canvas");c.width=W*2;c.height=H*2;
+  const x=c.getContext("2d");x.scale(2,2);
+  const buy=h.side==="buy",tone=buy?"#2bf5c4":"#ff6b8a",F="Sora,system-ui,sans-serif";
   const rr=(a,b,w,k,r)=>{x.beginPath();x.roundRect(a,b,w,k,r)};
   const t=(s,a,b,size,w,col,al)=>{x.font=`${w} ${size}px ${F}`;x.fillStyle=col;x.textAlign=al||"left";x.fillText(s,a,b)};
   const glow=(a,b,r,col)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,col);g.addColorStop(1,"#0000");x.fillStyle=g;x.fillRect(0,0,W,H)};
-  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);glow(0,0,750,"#6d28ff88");glow(W,H,450,"#ff2e9318");
-  let g=x.createLinearGradient(0,0,W,0);[["#6d28ff",0],["#ff2e93",.4],["#ffbd45",.7],["#2bf5c4",1]].forEach(([a,b])=>g.addColorStop(b,a));
-  x.fillStyle=g;x.fillRect(0,0,W,10);
+  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);
+  let g;
   // logo
-  x.save();x.translate(60,46);x.scale(.9,.9);
-  g=x.createLinearGradient(0,64,64,0);g.addColorStop(0,"#6d28ff");g.addColorStop(.55,"#ff2e93");g.addColorStop(1,"#ffb020");
-  x.fillStyle=g;rr(0,0,64,64,18);x.fill();
+  x.save();x.translate(64,48);x.scale(1.25,1.25);
+  x.fillStyle="#ff2e93";rr(0,0,64,64,18);x.fill();
   x.strokeStyle="#fff";x.lineWidth=5;x.lineCap="round";x.stroke(new Path2D("M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22"));
   x.fillStyle="#2bf5c4";x.beginPath();x.arc(54,17,5,0,7);x.fill();x.restore();
-  t("TeQx",138,76,40,800,"#fff");t("Crypto Trading Intelligence",138,106,20,600,"#a9a3d1");
+  t("Robin Chapakazi",164,90,36,800,"#fff");t("Crypto Trading Signals",164,116,18,400,"#a9a3d1");
   // signal tag
-  rr(W-330,48,270,56,28);x.fillStyle=tone+"26";x.fill();x.strokeStyle=tone;x.lineWidth=2;x.stroke();
-  t(buy?"BUY SIGNAL":"SELL SIGNAL",W-195,86,24,800,tone,"center");
+  rr(W-260,60,196,56,28);x.strokeStyle=tone;x.lineWidth=2;x.stroke();
+  t(buy?"BUY SIGNAL":"SELL SIGNAL",W-162,96,22,800,tone,"center");
   // pair + average move
   const pair=h.s.slice(0,-4)+"/USDT",size=Math.min(88,Math.floor(560/(pair.length*.64)));
-  t(pair,60,255,size,800,"#fff");
+  t(pair,64,290,Math.min(64,size),800,"#fff");
   // move in the signal's favour since entry: up for Buy, down for Sell
   const mv=+((h.price/h.entry-1)*100*(buy?1:-1)).toFixed(1);
   const bg=(mv>=0?"+":"")+mv.toFixed(1)+"%";x.font="800 120px "+F;
-  t(bg,56,395,Math.min(120,Math.floor(120*580/x.measureText(bg).width)),800,mv>=0?"#2bf5c4":"#ff6b8a");
-  t("Current Gain so far",60,450,28,600,"#a9a3d1");
+  t(bg,60,408,Math.min(120,Math.floor(120*500/x.measureText(bg).width)),800,mv>=0?"#2bf5c4":"#ff6b8a");
+  t("Current Gain so far",64,452,26,400,"#a9a3d1");
   // numbers panel
-  rr(690,150,450,370,28);x.fillStyle="#ffffff14";x.fill();x.strokeStyle="#ffffff26";x.lineWidth=2;x.stroke();
-  const exit=h.avg===null?"–":"$"+fmt(h.entry*(1+h.avg/100));
-  [["Entry price","$"+fmt(h.entry)],["Price now","$"+fmt(h.price)],["Potential Exit",exit,"#ffbd45"],["24h volume","$"+(h.vol/1e6).toFixed(1)+"M"]].forEach(([a,b,col],i)=>{
-    const y=230+i*86;t(a,730,y,26,400,"#a9a3d1");t(b,1100,y,32,800,col||"#fff","right");
-    if(i<3){x.fillStyle="#ffffff1f";x.fillRect(730,y+32,370,2)}
+  rr(637,174,498,343,28);x.fillStyle="#1e1a42";x.fill();x.strokeStyle="#2e2862";x.lineWidth=2;x.stroke();
+  const ep=estProfit(h,100);
+  [["Entry price","$"+px(h.entry)],["Price now","$"+px(h.price)],["Capital estimate","$100"],["Estimated profit",ep===null?"–":(ep>=0?"+":"-")+"$"+Math.abs(ep).toFixed(2),ep===null?"#fff":ep<0?"#ff6b8a":"#2bf5c4"],["Days to reach profit",h.days==null?"–":h.days+" days","#ffbd45"]].forEach(([a,b,col],i)=>{
+    const y=234+i*60;t(a,674,y,24,400,"#a9a3d1");t(b,1098,y,26,800,col||"#fff","right");
   });
-  t("Active from "+new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),60,570,26,600,"#fff");
-  t("Not financial advice. Crypto is volatile, only trade what you can afford to lose.",60,604,20,400,"#a9a3d1");
-  t("~ Robin Chapakazi",1140,604,20,400,"#a9a3d1b3","right");
+  t("Not financial advice. Only trade what you can afford to lose.",64,577,17,400,"#a9a3d1");
   return c;
 }
 // 1080x1920 Story: same design as the feed post, kept inside Facebook's top and bottom safe zones
@@ -350,34 +358,29 @@ function drawStory(h,c){
   const rr=(a,b,w,k,r)=>{x.beginPath();x.roundRect(a,b,w,k,r)};
   const t=(s,a,b,size,w,col,al)=>{x.font=`${w} ${size}px ${F}`;x.fillStyle=col;x.textAlign=al||"left";x.fillText(s,a,b)};
   const glow=(a,b,r,col)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,col);g.addColorStop(1,"#0000");x.fillStyle=g;x.fillRect(0,0,W,H)};
-  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);glow(0,0,1200,"#6d28ff88");glow(W,H,900,"#ff2e9322");
-  let g=x.createLinearGradient(0,0,W,0);[["#6d28ff",0],["#ff2e93",.4],["#ffbd45",.7],["#2bf5c4",1]].forEach(([a,b])=>g.addColorStop(b,a));
-  x.fillStyle=g;x.fillRect(0,0,W,14);
+  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);
+  let g;
   // logo
-  x.save();x.translate(80,280);x.scale(1.45,1.45);
-  g=x.createLinearGradient(0,64,64,0);g.addColorStop(0,"#6d28ff");g.addColorStop(.55,"#ff2e93");g.addColorStop(1,"#ffb020");
-  x.fillStyle=g;rr(0,0,64,64,18);x.fill();
+  x.save();x.translate(80,270);x.scale(1.375,1.375);
+  x.fillStyle="#ff2e93";rr(0,0,64,64,18);x.fill();
   x.strokeStyle="#fff";x.lineWidth=5;x.lineCap="round";x.stroke(new Path2D("M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22"));
   x.fillStyle="#2bf5c4";x.beginPath();x.arc(54,17,5,0,7);x.fill();x.restore();
-  t("TeQx",196,328,54,800,"#fff");t("Crypto Trading Intelligence",196,366,25,600,"#a9a3d1");
+  t("Robin Chapakazi",190,315,38,800,"#fff");t("Crypto Trading Signals",190,342,20,400,"#a9a3d1");
   // signal tag, top right like the post
-  rr(690,292,310,70,35);x.fillStyle=tone+"26";x.fill();x.strokeStyle=tone;x.lineWidth=3;x.stroke();
-  t(buy?"BUY SIGNAL":"SELL SIGNAL",845,338,29,800,tone,"center");
+  rr(804,286,196,56,28);x.strokeStyle=tone;x.lineWidth=2;x.stroke();
+  t(buy?"BUY SIGNAL":"SELL SIGNAL",902,322,23,800,tone,"center");
   // pair + move since entry
-  const pair=h.s.slice(0,-4)+"/USDT";t(pair,80,565,Math.min(120,Math.floor(920/(pair.length*.64))),800,"#fff");
+  const pair=h.s.slice(0,-4)+"/USDT";t(pair,80,535,Math.min(100,Math.floor(920/(pair.length*.64))),800,"#fff");
   const mv=+((h.price/h.entry-1)*100*(buy?1:-1)).toFixed(1),bg=(mv>=0?"+":"")+mv.toFixed(1)+"%";
-  x.font="800 230px "+F;t(bg,74,795,Math.min(230,Math.floor(230*910/x.measureText(bg).width)),800,mv>=0?"#2bf5c4":"#ff6b8a");
-  t("Current Gain so far",80,865,42,600,"#a9a3d1");
+  x.font="800 230px "+F;t(bg,74,810,Math.min(230,Math.floor(230*700/x.measureText(bg).width)),800,mv>=0?"#2bf5c4":"#ff6b8a");
+  t("Current Gain so far",80,890,36,400,"#a9a3d1");
   // numbers panel
-  rr(80,930,920,520,40);x.fillStyle="#ffffff14";x.fill();x.strokeStyle="#ffffff26";x.lineWidth=3;x.stroke();
-  const exit=h.avg===null?"–":"$"+fmt(h.entry*(1+h.avg/100));
-  [["Entry price","$"+fmt(h.entry)],["Price now","$"+fmt(h.price)],["Potential Exit",exit,"#ffbd45"],["24h volume","$"+(h.vol/1e6).toFixed(1)+"M"]].forEach(([a,b,col],i)=>{
-    const y=1025+i*125;t(a,125,y,38,400,"#a9a3d1");t(b,955,y,48,800,col||"#fff","right");
-    if(i<3){x.fillStyle="#ffffff1f";x.fillRect(125,y+48,830,3)}
+  rr(80,978,920,565,40);x.fillStyle="#1e1a42";x.fill();x.strokeStyle="#2e2862";x.lineWidth=2;x.stroke();
+  const ep=estProfit(h,100);
+  [["Entry price","$"+px(h.entry)],["Price now","$"+px(h.price)],["Capital estimate","$100"],["Estimated profit",ep===null?"–":(ep>=0?"+":"-")+"$"+Math.abs(ep).toFixed(2),ep===null?"#fff":ep<0?"#ff6b8a":"#2bf5c4"],["Days to reach profit",h.days==null?"–":h.days+" days","#ffbd45"]].forEach(([a,b,col],i)=>{
+    const y=1060+i*107;t(a,128,y,38,400,"#a9a3d1");t(b,952,y,40,800,col||"#fff","right");
   });
-  t("Active from "+new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),80,1525,38,600,"#fff");
-  t("Not financial advice. Crypto is volatile,",80,1585,28,400,"#a9a3d1");t("only trade what you can afford to lose.",80,1625,28,400,"#a9a3d1");
-  t("~ Robin Chapakazi",1000,1670,28,400,"#a9a3d1b3","right");
+  t("Not financial advice. Only trade what you can afford to lose.",80,1642,26,400,"#a9a3d1");
   return c;
 }
 function savePost(c,h,done){
@@ -429,7 +432,7 @@ async function drawPosts(){
     tabs.className="tabs";
     const label=()=>live?(frozen.has(key(h,k.fmt))?"Downloaded · caption copied":"Download"):"Sample preview";
     const pick=f=>{k.fmt=f;k.cv.feed.hidden=f!=="feed";k.cv.story.hidden=f!=="story";paint(k);b.textContent=label();sb.hidden=!canShare();[...tabs.children].forEach(t=>t.classList.toggle("on",t.dataset.f===f))};
-    [["feed","Feed 1200×630"],["story","Story 1080×1920"]].forEach(([f,n])=>{const t=document.createElement("button");t.textContent=n;t.dataset.f=f;t.onclick=()=>pick(f);tabs.append(t)});
+    [["feed","Feed 2400×1260"],["story","Story 1080×1920"]].forEach(([f,n])=>{const t=document.createElement("button");t.textContent=n;t.dataset.f=f;t.onclick=()=>pick(f);tabs.append(t)});
     b.className="go test";
     if(live) b.onclick=()=>{const f=k.fmt,sh=k.shot;clip(cap);savePost(k.cv[f],h,file=>{files.set(key(h,f),file);frozen.set(key(h,f),sh);paint(k);b.textContent=label();sb.hidden=!canShare()})};
     else b.disabled=true;
