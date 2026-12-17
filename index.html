@@ -429,7 +429,7 @@ async function drawPosts(){
   shown=hits.length;
   try{await Promise.all(["400","600","800"].map(w=>document.fonts.load(w+" 20px Sora")))}catch(e){}
   const live=hits.length>0, list=live?hits.slice().sort((a,b)=>b.ts-a.ts||b.vol-a.vol):SAMPLES;
-  $("pnote").textContent=live?"Pick Feed, Story or TikTok above each image. Images update live until you download them. Download saves the image and copies the caption, then Share appears.":"No live signals yet. These are sample posts; real ones appear here as signals are found.";
+  $("pnote").textContent=live?"Pick Feed, Story or TikTok above each image. Images keep updating live, and you can download as many times as you like. Download saves the image and copies the caption, then Share appears.":"No live signals yet. These are sample posts; real ones appear here as signals are found.";
   cards=list.map(h=>{
     const d=document.createElement("div");d.className="coin post";
     const k={h,d,fmt:"feed",cv:{feed:document.createElement("canvas"),story:document.createElement("canvas"),tiktok:document.createElement("canvas")}};
@@ -439,11 +439,11 @@ async function drawPosts(){
     const canShare=()=>{const f=files.get(key(h,k.fmt));return !!(f&&navigator.canShare&&navigator.canShare({files:[f]}))};
     sb.onclick=()=>{clip(cap);navigator.share({files:[files.get(key(h,k.fmt))],text:cap}).catch(()=>{})};
     tabs.className="tabs";
-    const label=()=>live?(frozen.has(key(h,k.fmt))?"Downloaded · caption copied":"Download"):"Sample preview";
+    const label=()=>live?"Download":"Sample preview";
     const pick=f=>{k.fmt=f;k.cv.feed.hidden=f!=="feed";k.cv.story.hidden=f!=="story";k.cv.tiktok.hidden=f!=="tiktok";paint(k);b.textContent=label();sb.hidden=!canShare();[...tabs.children].forEach(t=>t.classList.toggle("on",t.dataset.f===f))};
     [["feed","Feed 2400×1260"],["story","Story 1080×1920"],["tiktok","TikTok 1080×1920"]].forEach(([f,n])=>{const t=document.createElement("button");t.textContent=n;t.dataset.f=f;t.onclick=()=>pick(f);tabs.append(t)});
     b.className="go test";
-    if(live) b.onclick=()=>{const f=k.fmt,sh=k.shot;clip(cap);savePost(k.cv[f],h,file=>{files.set(key(h,f),file);frozen.set(key(h,f),sh);paint(k);b.textContent=label();sb.hidden=!canShare()})};
+    if(live) b.onclick=()=>{const f=k.fmt;clip(cap);savePost(k.cv[f],h,file=>{files.set(key(h,f),file);sb.hidden=!canShare();b.textContent="Downloaded · caption copied";setTimeout(()=>b.textContent=label(),2000)})};
     else b.disabled=true;
     p.className="cap";p.textContent=cap;cb.className="go alt test";cb.textContent="Copy caption";cb.onclick=()=>copyText(cap,cb);
     d.append(tabs,k.cv.feed,k.cv.story,k.cv.tiktok,b,sb,cb,p);pick("feed");return k;
