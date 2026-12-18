@@ -240,11 +240,11 @@ function activeDays(h){
   const d=t=>Math.floor(t/864e5);
   return Math.max(0,d(Date.now())-d(h.ts));
 }
-// Estimated profit on a capital amount if the average move is reached: 0.1% fee each side
+// Profit on a capital amount from the actual move since the entry price (entry → price now): 0.1% fee each side
 const px=n=>n>=1?n.toFixed(2):fmt(n);
 function estProfit(h,a){
-  if(h.avg===null) return null;
-  const r=1+h.avg/100;
+  if(!(h.entry>0)||!(h.price>0)) return null;
+  const r=h.price/h.entry;
   return h.side==="buy"?a*(r*0.999*0.999-1):a*(1-r-0.001-r*0.001);
 }
 let tested="", run=0;
@@ -350,11 +350,12 @@ function drawPost(h,c){
   // numbers panel
   rr(637,174,498,343,28);x.fillStyle="#1e1a42";x.fill();x.strokeStyle="#2e2862";x.lineWidth=2;x.stroke();
   const ep=estProfit(h,100);
-  [["Entry price","$"+px(h.entry)],["Price now","$"+px(h.price)],["Estimated Capital","$100"],["Estimated profit",ep===null?"–":(ep>=0?"+":"-")+"$"+Math.abs(ep).toFixed(2),ep===null?"#fff":ep<0?"#ff6b8a":"#2bf5c4"],["Days to reach profit",String(activeDays(h)),"#ffbd45"]].forEach(([a,b,col],i)=>{
+  [["Entry price","$"+px(h.entry)],["Price now","$"+px(h.price)],["Estimated Capital","$100"],["Estimated profit",ep===null?"–":(ep>=0?"+":"-")+"$"+Math.abs(ep).toFixed(2),ep===null?"#fff":ep<0?"#ff6b8a":"#2bf5c4"],["Days taken",String(activeDays(h)),"#ffbd45"]].forEach(([a,b,col],i)=>{
     const y=234+i*60;t(a,674,y,24,400,"#a9a3d1");t(b,1098,y,26,800,col||"#fff","right");
   });
   t("Active from "+new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),64,545,22,600,"#fff");
   t("Not financial advice. Only trade what you can afford to lose.",64,577,17,400,"#a9a3d1");
+  t("+254705890572",1136,577,22,400,"#a9a3d1","right");
   return c;
 }
 // 1080x1920 Story (and TikTok, tt=true): same design as the feed post, kept inside Facebook's top and bottom safe zones
@@ -385,15 +386,16 @@ function drawStory(h,c,tt){
   // numbers panel
   rr(80,978,920,565,40);x.fillStyle="#1e1a42";x.fill();x.strokeStyle="#2e2862";x.lineWidth=2;x.stroke();
   const ep=estProfit(h,100);
-  [["Entry price","$"+px(h.entry)],["Price now","$"+px(h.price)],["Estimated Capital","$100"],["Estimated profit",ep===null?"–":(ep>=0?"+":"-")+"$"+Math.abs(ep).toFixed(2),ep===null?"#fff":ep<0?"#ff6b8a":"#2bf5c4"],["Days to reach profit",String(activeDays(h)),"#ffbd45"]].forEach(([a,b,col],i)=>{
+  [["Entry price","$"+px(h.entry)],["Price now","$"+px(h.price)],["Estimated Capital","$100"],["Estimated profit",ep===null?"–":(ep>=0?"+":"-")+"$"+Math.abs(ep).toFixed(2),ep===null?"#fff":ep<0?"#ff6b8a":"#2bf5c4"],["Days taken",String(activeDays(h)),"#ffbd45"]].forEach(([a,b,col],i)=>{
     const y=1060+i*107;t(a,128,y,38,400,"#a9a3d1");t(b,952,y,40,800,col||"#fff","right");
   });
   t("Active from "+new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),80,1598,32,600,"#fff");
   t("Not financial advice. Only trade what you can afford to lose.",80,1642,26,400,"#a9a3d1");
+  t("+254705890572",1000,1598,30,400,"#a9a3d1","right");
   return c;
 }
 function savePost(c,h,done){
-  const name=`TeQx-${h.s.slice(0,-4)}-${h.side}${c.dataset.tiktok?"-tiktok":c.height>c.width?"-story":""}.png`;
+  const name=`TeQx-${h.s.slice(0,-4)}-${h.side}-${c.dataset.tiktok?"tiktok":c.height>c.width?"story":"feed"}.png`;
   c.toBlob(b=>{
     const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;
     document.body.append(a);a.click();a.remove();
@@ -406,16 +408,11 @@ let cards=[];
 function paint(k){k.shot=frozen.get(key(k.h,k.fmt))||{...k.h};(k.fmt==="feed"?drawPost:(a,b)=>drawStory(a,b,k.fmt==="tiktok"))(k.shot,k.cv[k.fmt])}
 // the shown image repaints with the latest price until it has been downloaded
 function refreshPosts(){if(!$("posts").hidden&&hits.length)cards.forEach(k=>{if(!frozen.has(key(k.h,k.fmt)))paint(k)})}
-// Caption: what the signal is, when it started, what the last one did
+// Caption: the signal line and the hashtags
 function caption(h){
   const C=h.s.slice(0,-4),buy=h.side==="buy";
-  const when=new Date(h.ts).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
   return [`📊 ${C}/USDT is indicating a ${buy?"buy":"sell"} signal.`,
-    `The signal gained activity from ${when} at $${fmt(h.entry)}.`,
-    h.last==null?"":`The last time such a signal was detected on ${C}, the price moved as much as ${Math.abs(h.last).toFixed(1)}% in its direction within 30 days.`,
-    "Let's see what this one has got for us this time! 👀",
-    "Not financial advice. Crypto can be volatile, so only trade what you can afford to lose.",
-    `#CryptoSignal #${C} #CryptoTrading #TeQx`].filter(Boolean).join("\n\n");
+    `#CryptoSignal #${C} #CryptoTrading #TeQx`].join("\n\n");
 }
 async function clip(t){
   try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove()}
@@ -445,8 +442,19 @@ async function drawPosts(){
     b.className="go test";
     if(live) b.onclick=()=>{const f=k.fmt;clip(cap);savePost(k.cv[f],h,file=>{files.set(key(h,f),file);sb.hidden=!canShare();b.textContent="Downloaded · caption copied";setTimeout(()=>b.textContent=label(),2000)})};
     else b.disabled=true;
+    const ab=document.createElement("button");ab.className="go alt test";ab.textContent="Download all 3";
+    if(live) ab.onclick=async()=>{
+      clip(cap);ab.disabled=true;const snap={...k.h},wait=ms=>new Promise(r=>setTimeout(r,ms));
+      for(const f of ["feed","story","tiktok"]){
+        (f==="feed"?drawPost:(a,c)=>drawStory(a,c,f==="tiktok"))(snap,k.cv[f]);
+        await new Promise(r=>savePost(k.cv[f],h,file=>{files.set(key(h,f),file);r()}));
+        await wait(400);
+      }
+      sb.hidden=!canShare();ab.disabled=false;ab.textContent="Downloaded all · caption copied";setTimeout(()=>ab.textContent="Download all 3",2000);
+    };
+    else ab.disabled=true;
     p.className="cap";p.textContent=cap;cb.className="go alt test";cb.textContent="Copy caption";cb.onclick=()=>copyText(cap,cb);
-    d.append(tabs,k.cv.feed,k.cv.story,k.cv.tiktok,b,sb,cb,p);pick("feed");return k;
+    d.append(tabs,k.cv.feed,k.cv.story,k.cv.tiktok,b,ab,sb,cb,p);pick("feed");return k;
   });
   $("feed").replaceChildren(...cards.map(k=>k.d));
 }
