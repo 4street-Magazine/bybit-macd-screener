@@ -434,125 +434,117 @@ function savePost(c,h,done){
 }
 // ===== Video: 20-second animated version of the post (Facebook Story / TikTok), two styles =====
 const makeVideoPanel=(()=>{
-const VD=20,F="Sora,system-ui,sans-serif",VC={s:.3,p0:1.2,p1:11,w0:12.5,w1:13.4,b0:13.5,b1:16};
-const f=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),cl=x=>Math.max(0,Math.min(1,x)),
-  eo=x=>1-Math.pow(1-x,3),ex=x=>x>=1?1:1-Math.pow(2,-10*x),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
-// The price path since entry, as gain % in the signal's favour: 23 candles plus one bar per day
+const VD=20,F="Sora,system-ui,sans-serif";
+const f=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),cl=v=>Math.max(0,Math.min(1,v));
+const COL={ink:"#0d0a24",panel:"#17133a",line:"#2e2862",muted:"#a9a3d1",pink:"#ff2e93",amber:"#ffbd45",mint:"#2bf5c4",red:"#ff6b8a"};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+// The design is laid out on a 340 wide grid and scaled into the 1080x1920 story, inside the safe zones
+const DW=340,CY=244,CH=226,K=2.56,OX=(1080-DW*K)/2,OY=270-38*K;
+// Daily gain % in the signal's favour, from the signal day (0) to the best price (last point)
 async function pathFor(h){
-  const buy=h.side==="buy",dir=buy?1:-1,now=h.past?Math.min(Date.now(),h.endTs):Date.now(),t0=h.ts+864e5,span=now-t0,gv=p=>(p/h.entry-1)*dir*100,end=gv(h.price);
-  let raw=null;
+  const buy=h.side==="buy",dir=buy?1:-1,endMs=h.past?h.endTs:Date.now(),N=Math.max(1,h.past?h.days:activeDays(h)),gv=p=>(p/h.entry-1)*dir*100,end=gv(h.price);
+  let g=null;
   try{
-    if(span>6e5){
-      const iv=span<432e5?"5":span<2592e5?"15":"60";
-      const l=await get(`kline?category=spot&symbol=${h.s}&interval=${iv}&start=${t0}&end=${now}&limit=1000`);
-      raw=l.slice().reverse().map(r=>({o:+r[1],h:+r[2],l:+r[3],c:+r[4]}));
-    }
+    const l=await get(`kline?category=spot&symbol=${h.s}&interval=D&start=${h.ts}&end=${endMs}&limit=1000`);
+    const c=l.slice().reverse().map(r=>+r[4]);
+    if(c.length>=2)g=Array.from({length:N+1},(_,i)=>i===0?0:i===N?end:gv(c[Math.min(i,c.length-1)]));
   }catch(e){}
-  const cs=[];
-  if(raw&&raw.length>=6){
-    const M=Math.min(9,raw.length);
-    for(let i=0;i<M;i++){
-      const a=raw.slice(Math.floor(i*raw.length/M),Math.floor((i+1)*raw.length/M)),
-        o=i?cs[i-1].c:0,c=i===M-1?end:gv(a[a.length-1].c),hs=[o,c,...a.map(r=>gv(r.h)),...a.map(r=>gv(r.l))];
-      cs.push({o,c,hi:Math.max(...hs),lo:Math.min(...hs)});
-    }
-  }else{
-    // no market data (offline, or the signal is brand new): a smooth path from entry to the price now
+  if(!g){
+    // no market data (offline): a smooth path from entry to the end price
     let sd=0;for(const ch of h.s)sd=(sd*31+ch.charCodeAt(0))%9973;
-    const rnd=()=>(sd=(sd*7919+17)%9973)/9973-.5,M=9,amp=Math.max(Math.abs(end),1)*.18;let prev=0;
-    for(let i=0;i<M;i++){
-      const u=(i+1)/M,c=i===M-1?end:end*(u*u*(3-2*u))+rnd()*amp*Math.sin(Math.PI*u)*2;
-      cs.push({o:prev,c,hi:Math.max(prev,c)+Math.abs(rnd())*amp*.4,lo:Math.min(prev,c)-Math.abs(rnd())*amp*.4});prev=c;
-    }
+    const rnd=()=>(sd=(sd*7919+17)%9973)/9973-.5,amp=Math.max(Math.abs(end),1)*.18;
+    g=Array.from({length:N+1},(_,i)=>{const u=i/N;return i===0?0:i===N?end:end*(u*u*(3-2*u))+rnd()*amp*Math.sin(Math.PI*u)*2});
   }
-  if(h.past&&end>0)cs.forEach(c=>{c.o=Math.min(c.o,end);c.c=Math.min(c.c,end);c.hi=Math.min(c.hi,end);c.lo=Math.min(c.lo,end)}); // a past win never shows a price above its highest
-  const M=cs.length,days=Math.max(1,h.past?h.days:activeDays(h)),nb=Math.min(days,7);
-  const bars=Array.from({length:nb},(_,i)=>i===nb-1?end:cs[Math.min(M-1,Math.max(0,Math.round((i+1)*M/nb)-1))].c);
-  let lo=Math.min(0,...cs.map(c=>c.lo),...bars),hi=Math.max(0,...cs.map(c=>c.hi),...bars);
-  if(hi-lo<1)hi=lo+1;const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
-  return {cs,bars,lo,hi,end,days,nb};
+  if(h.past&&end>0)g=g.map(v=>Math.min(v,end)); // a past win never shows a price beyond its best
+  return {g,N,end};
 }
 function scene(h,P,fm,style){
   const buy=h.side==="buy",mv=+((h.price/h.entry-1)*100*(buy?1:-1)).toFixed(1),ep=estProfit(h,100);
-  const dates=Array.from({length:P.nb},(_,i)=>{const d=new Date(h.ts+Math.floor(i*P.days/P.nb)*864e5);return i?String(d.getUTCDate()):d.getUTCDate()+" "+d.toLocaleDateString("en-GB",{month:"short",timeZone:"UTC"})});
-  return {h,P,style,B:60/115,vd:36*60/115,tt:fm==="tiktok",buy,tone:buy?"#2bf5c4":"#ff6b8a",mvc:mv>=0?"#2bf5c4":"#ff6b8a",mv,ep,days:P.days,dates,
-    past:!!h.past,exitLabel:buy?"Highest price":"Lowest price",daysLabel:buy?"Days to highest":"Days to lowest",pair:h.s.slice(0,-4)+"/USDT",since:"Active from "+span(h)};
+  const g=P.g,N=P.N,pad=24,HEAD=270,top=52,bot=172,sp=Math.max(44,(HEAD-pad)/N);
+  const lo=Math.min(0,...g),hi=Math.max(0,...g),rg=Math.max(hi-lo,5),mn=lo-rg*.1,mx=hi+rg*.1;
+  const X=i=>pad+i*sp,Y=a=>bot-(a-mn)/(mx-mn)*(bot-top);
+  const pts=g.map((a,i)=>[X(i),Y(a)]),segs=[];
+  for(let i=0;i<N;i++){
+    const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    segs.push([p1,[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6],p2]);
+  }
+  const Wd=X(N)+(DW-HEAD);
+  const m={N,pad,HEAD,top,bot,sp,mn,mx,X,Y,pts,segs,W:Wd,maxPan:Math.max(0,Wd-DW),Y0:Y(0)};
+  return {h,P,m,style,B:60/115,vd:36*60/115,tt:fm==="tiktok",buy,mv,ep,days:N,past:!!h.past,pair:h.s.slice(0,-4)+"/USDT",since:"Active from "+span(h)};
 }
 function draw(x,t,S){
-  const {h,P}=S,W=1080,H=1920,M=P.cs.length,st=S.style;
+  const {h,m}=S,W=1080,H=1920,dir=S.buy?1:-1;
   const rr=(a,b,w,k,r)=>{x.beginPath();x.roundRect(a,b,w,k,r)};
   const tx=(s,a,b,size,w,c,al)=>{x.font=`${w} ${size}px ${F}`;x.fillStyle=c;x.textAlign=al||"left";x.fillText(s,a,b)};
-  const clipR=(a,b,w,k)=>{x.beginPath();x.rect(a,b,w,k);x.clip()};
+  const bz=(s,u,k)=>{const q=1-u;return q*q*q*s[0][k]+3*q*q*u*s[1][k]+3*q*u*u*s[2][k]+u*u*u*s[3][k]};
+  const at=hx=>{const i=Math.max(0,Math.min(m.N-1,Math.floor((hx-m.pad)/m.sp))),s=m.segs[i];let a=0,b=1;for(let k=0;k<22;k++){const c=(a+b)/2;if(bz(s,c,0)<hx)a=c;else b=c}return bz(s,(a+b)/2,1)};
+  const trace=()=>{x.moveTo(m.pts[0][0],m.pts[0][1]);for(const s of m.segs)x.bezierCurveTo(s[1][0],s[1][1],s[2][0],s[2][1],s[3][0],s[3][1])};
   x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.setLineDash([]);x.lineCap="round";x.lineJoin="round";
-  x.fillStyle="#0d0a24";x.fillRect(0,0,W,H);
-  x.globalAlpha=.06;x.fillStyle="#ff2e93";x.beginPath();x.arc(900,400,380,0,7);x.fill();
+  x.fillStyle=COL.ink;x.fillRect(0,0,W,H);
+  x.globalAlpha=.06;x.fillStyle=COL.pink;x.beginPath();x.arc(900,400,380,0,7);x.fill();
   x.globalAlpha=.08;x.fillStyle="#6d28ff";x.beginPath();x.arc(150,1500,420,0,7);x.fill();x.globalAlpha=1;
   if(S.tt)x.setTransform(.94,0,0,.94,60-80*.94,200-270*.94);
-  // timed in beats: a candle every 2 beats from beat 4, then a daily bar on each beat from beat 24
-  const B=S.B,bt=t/B,k2=Math.max(0,(bt-4)/2),p=cl((Math.floor(k2)+eo(cl((k2%1)*2.5)))/M),
-    pb=0,w=0,pulse=bt>=4&&bt<32?1+.05*Math.exp(-(bt%1)*6):1;
-  const ser=[0,...P.cs.map(c=>c.c)],sp=p*(ser.length-1),si=Math.min(ser.length-2,Math.floor(sp)),gv=ser[si]+(ser[si+1]-ser[si])*(sp-si);
-  const r1=+gv.toFixed(1),cur=(r1>=0?"+":"")+r1.toFixed(1)+"%",fin=(S.mv>=0?"+":"")+S.mv.toFixed(1)+"%";
-  // fixed header and pair; the gain changes with the chart
-  x.save();x.translate(80,270);x.scale(1.375,1.375);x.fillStyle="#ff2e93";rr(0,0,64,64,18);x.fill();
-  x.strokeStyle="#fff";x.lineWidth=5;x.stroke(new Path2D("M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22"));
-  x.fillStyle="#2bf5c4";x.beginPath();x.arc(54,17,5,0,7);x.fill();x.restore();
-  tx("Robin Chapakazi",190,315,38,800,"#fff");tx("Crypto Trading Signals",190,342,20,400,"#a9a3d1");
-  rr(804,286,196,56,28);x.strokeStyle=S.tone;x.lineWidth=2;x.stroke();tx(S.buy?"BUY SIGNAL":"SELL SIGNAL",902,322,23,800,S.tone,"center");
-  tx(S.pair,80,540,Math.min(100,Math.floor(920/(S.pair.length*.64))),800,"#fff");
-  x.font="800 190px "+F;const gsz=Math.min(190,Math.floor(190*700/x.measureText(fin).width));
-  x.save();x.translate(74,730);x.scale(pulse,pulse);tx(cur,0,0,gsz,800,r1<0?"#ff6b8a":"#2bf5c4");x.restore();
-  tx(S.past?"Gain after the signal":"Current Gain so far",80,795,36,400,"#a9a3d1");
-  // chart (candles, then a wipe to one bar per day)
-  const chart=(base,amp,dateY)=>{
-    const span=P.hi-P.lo,yy=g=>base-(g-P.lo)/span*amp,y0=yy(0),cx=i=>150+i*780/(M-1),dx=i=>P.nb>1?100+i*880/(P.nb-1):540,wx=60+960*w,top=base-amp-140,hh=amp+330;
-    x.save();clipR(wx,top,1020-wx,hh);
-    x.strokeStyle="#a9a3d1";x.globalAlpha=.6;x.lineWidth=2;x.setLineDash([10,12]);x.beginPath();x.moveTo(100,y0);x.lineTo(980,y0);x.stroke();x.setLineDash([]);x.globalAlpha=1;
-    const bw=Math.min(72,780/(M-1)*.72);
-    P.cs.forEach((c,k)=>{
-      const a=cl(p*M-k);if(a<=0)return;x.globalAlpha=a;const col=c.c>=c.o?"#16c784":"#ea3943",X=cx(k);
-      x.strokeStyle=col;x.lineWidth=6;x.beginPath();x.moveTo(X,yy(c.hi));x.lineTo(X,yy(c.lo));x.stroke();
-      x.fillStyle=col;const ya=yy(c.o),yb=yy(c.c);rr(X-bw/2,Math.min(ya,yb),bw,Math.max(14,Math.abs(ya-yb)),2);x.fill();
-    });
-    x.globalAlpha=1;
-    if(p>0&&p<1){const li=Math.min(M-1,Math.floor(p*M));x.globalAlpha=.85;x.strokeStyle="#fff";x.lineWidth=3;x.beginPath();x.arc(cx(li),yy(P.cs[li].c),12,0,7);x.stroke();x.globalAlpha=1}
-    x.restore();
-    // a price and date tied to the first candle (entry) and to the last one (end)
-    const dt=ms=>new Date(ms).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
-    const tag=(X,y,py,price,col,al)=>{
-      if(al<=0)return;x.save();x.globalAlpha=al;
-      x.font=`800 30px ${F}`;const w=Math.max(180,x.measureText(price).width+50),L=Math.max(40,Math.min(1040-w,X-w/2));
-      rr(L,py,w,46,23);x.fillStyle="#1e1a42";x.fill();x.strokeStyle=col;x.stroke();tx(price,L+w/2,py+33,30,800,col,"center");
-      x.fillStyle=col;x.beginPath();x.arc(X,y,10,0,7);x.fill();x.restore();
-    };
-    // dates from the first candle to the last, each placed by its time
-    const D=864e5,d0=Math.floor(h.ts/D),nd=Math.floor((h.past?h.endTs-D:Date.now())/D)-d0,N=Math.min(nd+1,7);
-    for(let i=0;i<N;i++){
-      const n=N>1?Math.round(i*nd/(N-1)):0,u=nd?n/nd:0,when=new Date((d0+n)*D);
-      tx(i===0||i===N-1?dt(when):String(when.getUTCDate()),150+u*780,dateY,28,800,p>0&&u<=p?"#ffbd45":"#a9a3d1","center");
-    }
-    const first=P.cs[0],last=P.cs[M-1];
-    tag(cx(0),y0,Math.max(top+30,yy(first.hi)-80),"$"+px(h.entry),"#ffbd45",f(t,B,B+.4));
-    tag(cx(M-1),yy(P.end),yy(last.hi)-72,"$"+px(h.price),S.mvc,f(t,(4+2*M)*B,(4+2*M)*B+.4));
-  };
-  // profit on $100 at the price the chart has reached
-  const ep=S.ep===null?null:p>=1?S.ep:estProfit({side:h.side,entry:h.entry,price:h.entry*(1+(S.buy?1:-1)*gv/100)},100),
-    epTxt=ep===null?"–":(ep>=0?"+":"-")+"$"+Math.abs(ep).toFixed(2),epCol=ep===null?"#fff":ep<0?"#ff6b8a":"#2bf5c4",dyTxt=String(Math.round(S.days*p));
-  const card=(a,b,w,k,r)=>{rr(a,b,w,k,r);x.fillStyle="#1e1a42";x.fill();x.strokeStyle="#2e2862";x.lineWidth=2;x.stroke()};
-  if(st===1){
-    chart(1140,360,1180);
-    card(80,1195,920,365,32);
-    [["Entry price","$"+px(h.entry)],[S.past?S.exitLabel:"Price now","$"+px(h.price)],["Estimated Capital","$100"],["Estimated profit",epTxt,epCol],[S.past?S.daysLabel:"Days taken",dyTxt,"#ffbd45"]].forEach(([a,b,c],i)=>{
-      const by=1247+i*69;tx(a,128,by,34,400,"#a9a3d1");tx(b,952,by,38,800,c||"#fff","right");
-    });
-  }else{
-    chart(1230,370,1310);
-    [["Invested","$100","#fff"],["Profit",epTxt,epCol],["Days",dyTxt,"#ffbd45"]].forEach(([a,b,c],i)=>{
-      card(80+i*315,1360,290,150,28);tx(a,225+i*315,1410,26,400,"#a9a3d1","center");tx(b,225+i*315,1475,52,800,c,"center");
-    });
+  x.translate(OX,OY);x.scale(K,K);
+  // timed in beats: the intro, then the curve draws from beat 4 to beat 32 and holds; the gain pulses on every beat
+  const B=S.B,bt=t/B,p=cl((bt-4)/28),pulse=bt>=4&&bt<32?1+.05*Math.exp(-(bt%1)*6):1;
+  const hx=m.pad+p*(m.X(m.N)-m.pad),hy=at(hx),pan=Math.max(0,Math.min(m.maxPan,hx-m.HEAD));
+  const gv=p>=1?S.P.end:m.mn+(m.bot-hy)/(m.bot-m.top)*(m.mx-m.mn),pos=gv>=0,col=pos?COL.mint:COL.red;
+  const ep=p>=1?S.ep:estProfit({side:h.side,entry:h.entry,price:h.entry*(1+dir*gv/100)},100);
+  const epTxt=ep===null?"–":(ep>=0?"+":"-")+"$"+Math.abs(ep).toFixed(2),epCol=ep===null?"#fff":ep<0?COL.red:COL.mint;
+  // header
+  const lg=x.createLinearGradient(16,68,46,38);lg.addColorStop(0,"#6d28ff");lg.addColorStop(.55,COL.pink);lg.addColorStop(1,"#ffb020");
+  rr(16,38,30,30,9);x.fillStyle=lg;x.fill();
+  x.save();x.translate(16,38);x.scale(30/64,30/64);x.strokeStyle="#fff";x.lineWidth=5;x.stroke(new Path2D("M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22"));
+  x.fillStyle=COL.mint;x.beginPath();x.arc(54,17,5,0,7);x.fill();x.restore();
+  tx("Robin Chapakazi",54,50,14,600,"#fff");tx("Crypto Trading Signals",54,64,11,400,COL.muted);
+  const pt=S.buy?"Buy signal":"Sell signal",pc=S.buy?COL.mint:COL.red;x.font=`600 11px ${F}`;const pw=x.measureText(pt).width+20;
+  rr(DW-16-pw,42,pw,22,11);x.strokeStyle=pc;x.lineWidth=1;x.stroke();tx(pt,DW-16-pw/2,57,11,600,pc,"center");
+  x.fillStyle=COL.line;x.fillRect(16,90,DW-32,1);
+  // pair and live gain
+  tx(S.pair,16,146,Math.min(26,Math.floor(300/(S.pair.length*.64))),600,"#fff");
+  const gt=(pos?"+":"-")+Math.abs(gv).toFixed(1)+"%",fin=(S.mv>=0?"+":"")+S.mv.toFixed(1)+"%";
+  x.font=`800 56px ${F}`;const gsz=Math.min(56,Math.floor(56*300/Math.max(x.measureText(gt).width,x.measureText(fin).width)));
+  x.save();x.translate(16,206);x.scale(pulse,pulse);tx(gt,0,0,gsz,800,col);x.restore();
+  tx(S.past?"Gain after the signal":"Current Gain so far",16,228,12,400,COL.muted);
+  // chart: clipped to its box, panned to follow the head
+  x.save();x.beginPath();x.rect(0,CY,DW,CH);x.clip();x.translate(0,CY);x.translate(-pan,0);
+  for(let i=0;i<=m.N;i++){
+    const X=m.X(i),d=new Date(h.ts+i*864e5);
+    x.fillStyle=COL.line;x.fillRect(X-.75,m.bot+4,1.5,4);
+    tx(String(d.getUTCDate()),X,m.bot+24,12,600,X<=hx+1?COL.amber:COL.muted,"center");
+    if(i===0||d.getUTCDate()===1)tx(MON[d.getUTCMonth()],X,m.bot+43,11,400,COL.muted,"center");
   }
+  x.save();x.beginPath();x.rect(0,0,p>=1?m.W:hx+3,CH);x.clip();
+  const last=m.pts[m.N],first=m.pts[0];
+  for(const [y0,y1,c] of [[0,m.Y0,COL.mint],[m.Y0,CH,COL.red]]){
+    x.save();x.beginPath();x.rect(0,y0,m.W,y1-y0);x.clip();
+    x.beginPath();trace();x.lineTo(last[0],m.Y0);x.lineTo(first[0],m.Y0);x.closePath();x.globalAlpha=.28;x.fillStyle=c;x.fill();x.globalAlpha=1;
+    x.beginPath();trace();x.strokeStyle=c;x.lineWidth=3.5;x.stroke();x.restore();
+  }
+  x.restore();
+  // entry flag and exit flag
+  const flag=(X,Y,y,label,fill,stroke,tc,right,al)=>{
+    if(al<=0)return;x.save();x.globalAlpha=al;x.font=`600 12px ${F}`;const w=x.measureText(label).width+26;
+    x.strokeStyle=stroke;x.lineWidth=1.5;x.beginPath();x.moveTo(X,y+24);x.lineTo(X,Y);x.stroke();
+    const L=right?X-w+8:X-8;rr(L,y,w,24,12);x.fillStyle=fill;x.fill();x.lineWidth=1.2;x.stroke();tx(label,L+w/2,y+16,12,600,tc,"center");x.restore();
+  };
+  const ea=f(t,B,B+.4);
+  flag(first[0],first[1],Math.max(2,first[1]-52),"Entry $"+px(h.entry),"#2a2108",COL.amber,COL.amber,false,ea);
+  flag(last[0],last[1],Math.max(2,last[1]-46),"Exit $"+px(h.price),COL.mint,COL.mint,"#04342C",true,cl((p-.94)/.06));
+  // head dot, pulsing on the beat
+  if(ea>0){
+    const ph=bt%1;x.globalAlpha=ea*.4*(1-ph);x.fillStyle=col;x.beginPath();x.arc(hx,hy,9+6*ph,0,7);x.fill();x.globalAlpha=ea;
+    x.beginPath();x.arc(hx,hy,6.5,0,7);x.fillStyle=COL.ink;x.fill();x.strokeStyle=col;x.lineWidth=3.5;x.stroke();x.globalAlpha=1;
+  }
+  x.restore();
+  // stat boxes
+  const bw=(DW-32-16)/3,by=474,dyTxt=String(Math.round(S.days*p));
+  [["Invested","$100","#fff",COL.line],["Profit",epTxt,epCol,ep!==null&&ep<0?"rgba(255,107,138,.33)":"rgba(43,245,196,.33)"],["Days",dyTxt,COL.amber,COL.line]].forEach((b,i)=>{
+    const X=16+i*(bw+8);rr(X,by,bw,48,12);x.fillStyle=COL.panel;x.fill();x.strokeStyle=b[3];x.lineWidth=1;x.stroke();
+    tx(b[0],X+10,by+17,11,400,COL.muted);tx(b[1],X+10,by+38,15,600,b[2]);
+  });
   // fixed footer
-  tx(S.since,80,1598,32,600,"#fff");tx(S.past?"Past results do not guarantee future results. Not financial advice.":"Not financial advice. Only trade what you can afford to lose.",80,1642,26,400,"#a9a3d1");
+  tx(S.since,16,546,12,600,"#fff");tx("Not financial advice.",16,566,11,400,COL.muted);tx("Trade only what you can afford to lose.",16,580,11,400,COL.muted);
   // progress bar along the top (TikTok only; Facebook shows its own)
   x.setTransform(1,0,0,1,0,0);
   if(S.tt){x.fillStyle="#ff2e93";x.fillRect(0,0,W*t/S.vd,14)}
