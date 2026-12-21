@@ -490,7 +490,7 @@ function draw(x,t,S){
   if(S.tt)x.setTransform(.94,0,0,.94,60-80*.94,200-270*.94);
   // timed in beats: a candle every 2 beats from beat 4, then a daily bar on each beat from beat 24
   const B=S.B,bt=t/B,k2=Math.max(0,(bt-4)/2),p=cl((Math.floor(k2)+eo(cl((k2%1)*2.5)))/M),
-    pb=f(t,24*B,(24+P.nb)*B),w=eio(f(t,22*B,24*B)),pulse=bt>=4&&bt<32?1+.05*Math.exp(-(bt%1)*6):1;
+    pb=0,w=0,pulse=bt>=4&&bt<32?1+.05*Math.exp(-(bt%1)*6):1;
   const ser=[0,...P.cs.map(c=>c.c)],sp=p*(ser.length-1),si=Math.min(ser.length-2,Math.floor(sp)),gv=ser[si]+(ser[si+1]-ser[si])*(sp-si);
   const r1=+gv.toFixed(1),cur=(r1>=0?"+":"")+r1.toFixed(1)+"%",fin=(S.mv>=0?"+":"")+S.mv.toFixed(1)+"%";
   // fixed header and pair; the gain changes with the chart
@@ -505,10 +505,10 @@ function draw(x,t,S){
   tx(S.past?"Gain after the signal":"Current Gain so far",80,795,36,400,"#a9a3d1");
   // chart (candles, then a wipe to one bar per day)
   const chart=(base,amp,dateY)=>{
-    const span=P.hi-P.lo,yy=g=>base-(g-P.lo)/span*amp,y0=yy(0),cx=i=>100+(i+1)*880/M,dx=i=>P.nb>1?100+i*880/(P.nb-1):540,wx=60+960*w,top=base-amp-140,hh=amp+330;
+    const span=P.hi-P.lo,yy=g=>base-(g-P.lo)/span*amp,y0=yy(0),cx=i=>150+i*780/(M-1),dx=i=>P.nb>1?100+i*880/(P.nb-1):540,wx=60+960*w,top=base-amp-140,hh=amp+330;
     x.save();clipR(wx,top,1020-wx,hh);
     x.strokeStyle="#a9a3d1";x.globalAlpha=.6;x.lineWidth=2;x.setLineDash([10,12]);x.beginPath();x.moveTo(100,y0);x.lineTo(980,y0);x.stroke();x.setLineDash([]);x.globalAlpha=1;
-    const bw=Math.min(72,880/M*.76);
+    const bw=Math.min(72,780/(M-1)*.72);
     P.cs.forEach((c,k)=>{
       const a=cl(p*M-k);if(a<=0)return;x.globalAlpha=a;const col=c.c>=c.o?"#16c784":"#ea3943",X=cx(k);
       x.strokeStyle=col;x.lineWidth=6;x.beginPath();x.moveTo(X,yy(c.hi));x.lineTo(X,yy(c.lo));x.stroke();
@@ -516,32 +516,24 @@ function draw(x,t,S){
     });
     x.globalAlpha=1;
     if(p>0&&p<1){const li=Math.min(M-1,Math.floor(p*M));x.globalAlpha=.85;x.strokeStyle="#fff";x.lineWidth=3;x.beginPath();x.arc(cx(li),yy(P.cs[li].c),12,0,7);x.stroke();x.globalAlpha=1}
-    const ds=ex(f(t,B,B+.5));
-    x.globalAlpha=f(t,B,B+.4);x.fillStyle="#ffbd45";x.strokeStyle="#0d0a24";x.lineWidth=4;x.beginPath();x.arc(100,y0,14*ds,0,7);x.stroke();x.fill();x.globalAlpha=1;
-    const ne=f(t,(4+2*M)*B,(4+2*M)*B+.5);
-    if(ne>0){
-      const nt="$"+px(h.price),nw=Math.max(180,(x.font=`800 30px ${F}`,x.measureText(nt).width)+50),ey=yy(P.end),ny=ey-76<top+30?ey+30:ey-76;
-      x.globalAlpha=ne;x.translate(0,16*(1-ex(f(t,(4+2*M)*B,(4+2*M)*B+.6))));x.fillStyle=S.mvc;x.globalAlpha=ne*.16;rr(980-nw,ny,nw,46,23);x.fill();x.globalAlpha=ne;tx(nt,980-nw/2,ny+32,30,800,S.mvc,"center");
-    }
     x.restore();
-    x.save();clipR(60,top,wx-60,hh);
-    x.strokeStyle="#2e2862";x.lineWidth=3;x.beginPath();x.moveTo(100,y0);x.lineTo(980,y0);x.stroke();
-    P.bars.forEach((g,i)=>{
-      const seg=f(pb,i/P.nb,(i+1)/P.nb),bh=g/span*amp*ex(seg),ah=Math.max(1,Math.abs(bh));
-      x.fillStyle=g<0?"#ea3943":"#16c784";rr(dx(i)-42,bh>=0?y0-ah:y0,84,ah,8);x.fill();
-      if(seg>.6){const lb=(g>=0?"+":"")+(Math.abs(g)<10?g.toFixed(1):Math.round(g))+"%";tx(lb,dx(i),bh>=0?y0-ah-12:y0+ah+30,24,800,g<0?"#ff6b8a":"#2bf5c4","center")}
-    });
-    x.restore();
-    if(w>0&&w<1){x.globalAlpha=.12;x.fillStyle="#ff2e93";x.fillRect(wx-70,base-amp-60,70,amp+100);x.globalAlpha=1;x.strokeStyle="#ff2e93";x.lineWidth=6;x.beginPath();x.moveTo(wx,base-amp-60);x.lineTo(wx,base+40);x.stroke()}
-    // price at the start of the curve: price only
-    e=f(t,B,B+.6);
-    if(e>0){
-      const t0="$"+px(h.entry),tw=Math.max(180,(x.font=`800 30px ${F}`,x.measureText(t0).width)+50),py=y0-118>=top+10?y0-118:y0+72;
-      e*=1-cl(w*2.5);x.save();x.globalAlpha=e*.16;x.fillStyle="#ffbd45";x.translate(0,20*(1-ex(f(t,B,B+.7))));rr(100,py,tw,46,23);x.fill();x.globalAlpha=e;tx(t0,100+tw/2,py+32,30,800,"#ffbd45","center");x.restore();
+    // a price and date tied to the first candle (entry) and to the last one (end)
+    const dt=ms=>new Date(ms).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
+    const tag=(X,y,py,price,col,al)=>{
+      if(al<=0)return;x.save();x.globalAlpha=al;
+      x.font=`800 30px ${F}`;const w=Math.max(180,x.measureText(price).width+50),L=Math.max(40,Math.min(1040-w,X-w/2));
+      rr(L,py,w,46,23);x.fillStyle="#1e1a42";x.fill();x.strokeStyle=col;x.stroke();tx(price,L+w/2,py+33,30,800,col,"center");
+      x.fillStyle=col;x.beginPath();x.arc(X,y,10,0,7);x.fill();x.restore();
+    };
+    // dates from the first candle to the last, each placed by its time
+    const D=864e5,d0=Math.floor(h.ts/D),nd=Math.floor((h.past?h.endTs-D:Date.now())/D)-d0,N=Math.min(nd+1,7);
+    for(let i=0;i<N;i++){
+      const n=N>1?Math.round(i*nd/(N-1)):0,u=nd?n/nd:0,when=new Date((d0+n)*D);
+      tx(i===0||i===N-1?dt(when):String(when.getUTCDate()),150+u*780,dateY,28,800,p>0&&u<=p?"#ffbd45":"#a9a3d1","center");
     }
-    // dates
-    const di=p>0?Math.min(P.nb-1,Math.floor(p*(P.nb-.001))):-1;
-    x.save();x.globalAlpha=f(t,B-.2,B+.5);S.dates.forEach((d,i)=>tx(d,dx(i),dateY,28,800,i<=di?"#ffbd45":"#a9a3d1","center"));x.restore();
+    const first=P.cs[0],last=P.cs[M-1];
+    tag(cx(0),y0,Math.max(top+30,yy(first.hi)-80),"$"+px(h.entry),"#ffbd45",f(t,B,B+.4));
+    tag(cx(M-1),yy(P.end),yy(last.hi)-72,"$"+px(h.price),S.mvc,f(t,(4+2*M)*B,(4+2*M)*B+.4));
   };
   // profit on $100 at the price the chart has reached
   const ep=S.ep===null?null:p>=1?S.ep:estProfit({side:h.side,entry:h.entry,price:h.entry*(1+(S.buy?1:-1)*gv/100)},100),
@@ -554,7 +546,7 @@ function draw(x,t,S){
       const by=1247+i*69;tx(a,128,by,34,400,"#a9a3d1");tx(b,952,by,38,800,c||"#fff","right");
     });
   }else{
-    chart(1250,390,1305);
+    chart(1230,370,1310);
     [["Invested","$100","#fff"],["Profit",epTxt,epCol],["Days",dyTxt,"#ffbd45"]].forEach(([a,b,c],i)=>{
       card(80+i*315,1360,290,150,28);tx(a,225+i*315,1410,26,400,"#a9a3d1","center");tx(b,225+i*315,1475,52,800,c,"center");
     });
