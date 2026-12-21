@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0d0a24">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2218%22%20fill%3D%22%23ff2e93%22/%3E%3Cpath%20d%3D%22M9%2045c8%200%209-17%2018-17s8%2011%2015%2011%208-13%2012-22%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5/build/mp4-muxer.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#0d0a24;--panel:#17133a;--line:#2e2862;--muted:#a9a3d1;--pink:#ff2e93;--amber:#ffbd45;--mint:#2bf5c4;--red:#ff6b8a}
@@ -554,7 +555,29 @@ function run(cv,S,o){
   cv.width=1080;cv.height=1920;const x=cv.getContext("2d");
   let mr=null,mime="";const chunks=[];
   draw(x,0,S);
-  return new Promise(res=>{
+  // Preferred: encode frames offline into a real H.264 MP4 (correct duration, 30 fps), which TikTok reads as a video
+  const encode=async()=>{
+    if(!(o.record&&window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer)) return null;
+    const cfg={codec:"avc1.640028",width:1080,height:1920,bitrate:6e6,framerate:30};
+    try{if(!(await VideoEncoder.isConfigSupported(cfg)).supported) return null}catch(e){return null}
+    let err=null;
+    const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:"avc",width:1080,height:1920,frameRate:30},fastStart:"in-memory",firstTimestampBehavior:"offset"});
+    const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>{err=e}});
+    enc.configure(cfg);
+    const n=Math.round(S.vd*30);
+    for(let i=0;i<=n;i++){
+      if(err) throw err;
+      draw(x,Math.min(i/30,S.vd),S);
+      const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/30),duration:Math.round(1e6/30)});
+      enc.encode(fr,{keyFrame:i%30===0});fr.close();
+      while(enc.encodeQueueSize>6) await wait(4);
+      if(i%15===0){if(o.onProgress)o.onProgress(i/n);await wait(0)}
+    }
+    await enc.flush();enc.close();if(err) throw err;
+    muxer.finalize();
+    return {blob:new Blob([muxer.target.buffer],{type:"video/mp4"}),mime:"video/mp4"};
+  };
+  return encode().catch(()=>null).then(done=>done||new Promise(res=>{
     if(o.record){
       const stm=cv.captureStream(30);
       mime=MIMES.find(m=>MediaRecorder.isTypeSupported(m))||"";
@@ -570,7 +593,7 @@ function run(cv,S,o){
       else if(mr)mr.stop();else res(null);
     };
     requestAnimationFrame(step);
-  });
+  }));
 }
 function panel(h,live,cap){
   const box=document.createElement("div"),stt={fmt:"story",style:2,bpm:115,busy:false,url:null};
@@ -586,7 +609,7 @@ function panel(h,live,cap){
     t2=tabs([[115,"Afro house 115"],[112,"Amapiano 112"],[104,"Afrobeats 104"]],()=>stt.bpm,v=>{stt.bpm=v;bi.value=v}),
     bl=mk("label","cap","Song BPM "),bi=mk("input",""),
     go=mk("button","go test",live?"Create video":"Preview video"),
-    note=mk("p","cap","Keep this screen open while the video is made: it records in real time and takes about 20 seconds."),
+    note=mk("p","cap","Keep this screen open while the video is made. It is saved as an MP4 you can upload to TikTok as a normal video."),
     cv=mk("canvas","story"),vid=mk("video","story"),dl=mk("button","go alt test","Download video"),sh=mk("button","go test","Share video");
   vid.controls=true;vid.playsInline=true;cv.hidden=vid.hidden=dl.hidden=sh.hidden=true;
   go.onclick=async()=>{
@@ -598,8 +621,9 @@ function panel(h,live,cap){
       const snap={...h},S=scene(snap,await pathFor(snap),stt.fmt,stt.style);
       S.B=60/stt.bpm;S.vd=36*S.B;
       cv.hidden=false;go.textContent=rec?"Making video… keep this screen open":"Playing preview…";
+      const prog=v=>{if(rec)go.textContent="Making video… "+Math.round(v*100)+"%"};
       cv.scrollIntoView({block:"center",behavior:"smooth"});
-      const out=await run(cv,S,{record:rec});
+      const out=await run(cv,S,{record:rec,onProgress:prog});
       if(out){
         if(stt.url)URL.revokeObjectURL(stt.url);
         stt.url=URL.createObjectURL(out.blob);vid.src=stt.url;cv.hidden=true;vid.hidden=false;dl.hidden=false;
