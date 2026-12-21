@@ -492,8 +492,7 @@ function draw(x,t,S){
   const ep=p>=1?S.ep:estProfit({side:h.side,entry:h.entry,price:h.entry*(1+dir*gv/100)},100);
   const epTxt=ep===null?"–":(ep>=0?"+":"-")+"$"+Math.abs(ep).toFixed(2),epCol=ep===null?"#fff":ep<0?COL.red:COL.mint;
   // header
-  const lg=x.createLinearGradient(16,68,46,38);lg.addColorStop(0,"#6d28ff");lg.addColorStop(.55,COL.pink);lg.addColorStop(1,"#ffb020");
-  rr(16,38,30,30,9);x.fillStyle=lg;x.fill();
+  rr(16,38,30,30,9);x.fillStyle=COL.pink;x.fill();
   x.save();x.translate(16,38);x.scale(30/64,30/64);x.strokeStyle="#fff";x.lineWidth=5;x.stroke(new Path2D("M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22"));
   x.fillStyle=COL.mint;x.beginPath();x.arc(54,17,5,0,7);x.fill();x.restore();
   tx("Robin Chapakazi",54,50,14,600,"#fff");tx("Crypto Trading Signals",54,64,11,400,COL.muted);
