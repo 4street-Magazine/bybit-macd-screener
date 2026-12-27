@@ -32,6 +32,9 @@ progress{width:100%;height:4px;accent-color:var(--pink);margin-bottom:8px}
 .stats b{display:block;margin-top:4px;color:#fff;font-size:1.3rem}
 input{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:#fff;font:inherit;font-size:1rem}
 .coin{display:block}
+.gain{margin-top:12px;font-size:1.7rem;font-weight:800}
+.path div:nth-child(2){text-align:center}.path div:last-child{text-align:right}
+.track{height:6px;border-radius:3px;background:#ffffff1a;overflow:hidden;margin-bottom:10px}.track i{display:block;height:100%;background:var(--mint)}
 .top{display:flex;align-items:center;gap:10px}
 .top i{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#6d28ff,var(--pink));font-style:normal;font-weight:600}
 .top span{margin-left:auto;padding:4px 10px;border-radius:20px;background:#2bf5c41f;color:var(--mint);font-size:.7rem}
@@ -58,8 +61,8 @@ body{background:radial-gradient(70% 40% at 0 0,#6d28ff55,transparent),radial-gra
 .coin,.stats div,input{background:linear-gradient(160deg,#ffffff12,#ffffff05);border:1px solid #ffffff1a;border-radius:16px}
 .coin{box-shadow:0 8px 24px #0006}
 .stats div:first-child{background:linear-gradient(135deg,#6d28ffaa,#ff2e9366)}
-#market,#watch{overflow-y:auto}
-nav{grid-template-columns:repeat(5,1fr);border:1px solid #ffffff1a;border-radius:18px}
+#market,#watch,#trade{overflow-y:auto}#trades .coin{flex:none}
+nav{grid-template-columns:repeat(6,1fr);border:1px solid #ffffff1a;border-radius:18px}
 nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;font-size:.62rem;border-radius:13px}
 nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #guide{overflow-y:auto}
@@ -119,13 +122,14 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <input id="amt" type="number" inputmode="decimal" placeholder="Amount in USDT" aria-label="Amount in USDT">
 <div id="res"></div>
 </section>
+<section id="trade" hidden><p>If you had traded each signal with 1,000 USDT at 5x leverage</p><div id="trades"><p>No signals yet.</p></div></section>
 <section id="posts" hidden>
 <p id="pnote"></p>
 <div id="feed"></div>
 <p class="fine">TeQx is an information tool and does not provide financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose.</p>
 <p class="fine">© 2026 Decriver Technologies</p>
 </section>
-<nav><button data-t="signals" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/></svg>Home</button><button data-t="market"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Trending</button><button data-t="backtest"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M4 4v4h4M12 8v4l3 2"/></svg>Backtest</button><button data-t="calc"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>Calculator</button><button data-t="posts"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 9h.01"/></svg>My Posts</button></nav>
+<nav><button data-t="signals" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/></svg>Home</button><button data-t="market"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Trending</button><button data-t="backtest"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M4 4v4h4M12 8v4l3 2"/></svg>Backtest</button><button data-t="trade"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-4M20 16H6l3 4"/></svg>Trade</button><button data-t="calc"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>Calculator</button><button data-t="posts"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 9h.01"/></svg>My Posts</button></nav>
 </main>
 <script>
 const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -165,13 +169,39 @@ function signal(d,i,dir){
   return dir==="buy" ? m[i-1]<=sig[i-1]&&m[i]>sig[i]&&c[i]>ma[i]
                      : m[i-1]>=sig[i-1]&&m[i]<sig[i]&&c[i]<ma[i];
 }
+// Move in the signal's favour since entry, rounded first so zero never shows as -0.0%
+const gain=h=>+((h.price/h.entry-1)*100*(h.side==="buy"?1:-1)).toFixed(1)||0;
+// How far the price has travelled from entry towards the exit, 0 to 100
+const reached=h=>h.avg?Math.max(0,Math.min(100,(h.price/h.entry-1)*1e4/h.avg)):0;
+const STAKE=1000, LEV=5;
+// Entry at the signal price, 0.1% fee each side. Liquidated once price has moved 1/LEV against the trade.
+function trade(h){
+  const buy=h.side==="buy",liq=h.entry*(buy?1-1/LEV:1+1/LEV),dead=buy?h.lo<=liq:h.hi>=liq;
+  const pnl=dead?-STAKE:Math.max(-STAKE,estProfit(h,STAKE*LEV));
+  return {liq,dead,pnl};
+}
+const usd=n=>(n<0?"-$":"+$")+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function drawTrades(){
+  if(!hits.length){$("trades").innerHTML="<p>No signals yet.</p>";return}
+  const list=hits.slice().sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>({h,...trade(h)})),total=list.reduce((a,t)=>a+t.pnl,0);
+  $("trades").innerHTML=`<div class="coin"><small>Total profit so far</small><div class="gain" style="color:${col(total)}">${usd(total)}</div><small>${list.length} trade${list.length>1?"s":""} · $${(list.length*STAKE).toLocaleString("en-US")} invested</small></div>`
+  +list.map(({h,liq,dead,pnl})=>`<div class="coin">
+<div class="top"><b>${h.s.slice(0,-4)}/USDT</b><span class="${h.side}">${h.side==="buy"?"Buy signal":"Sell signal"}</span></div>
+<div class="gain" style="color:${col(pnl)}">${usd(pnl)}<small>${dead?"Liquidated":pct(pnl/STAKE*100)}</small></div>
+<dl class="path"><div><dt>Entry</dt><dd>$${fmt(h.entry)}</dd></div><div><dt>Current</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Liquidation ≈</dt><dd style="color:var(--red)">$${fmt(liq)}</dd></div></dl>
+<small>Active from ${span(h).split(" – ")[0]} · position $${(STAKE*LEV).toLocaleString("en-US")}</small></div>`).join("")
+  +`<p>Signals still active only. Funding and borrowing costs are not included.</p>`;
+}
 function show(){
+  drawTrades();
   const q=$("q").value.trim().toUpperCase();
   $("nSig").textContent=hits.length;if(!$("posts").hidden&&hits.length!==shown)drawPosts();
   $("list").innerHTML=hits.filter(h=>h.s.includes(q)).sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>{const buy=h.side==="buy";return `<div class="coin">
 <div class="top"><i>${h.s.slice(0,1)}</i><b>${h.s.slice(0,-4)}/USDT</b><span class="${h.side}">${buy?"Buy signal":"Sell signal"}</span></div>
-<dl><div><dt>Price</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Potential Exit</dt><dd class="exit">${h.avg===null?"No history":"$"+fmt(h.entry*(1+h.avg/100))}</dd></div><div><dt>24h volume</dt><dd>$${(h.vol/1e6).toFixed(1)}M</dd></div></dl>
-<footer><small>Active from ${span(h)} at $${fmt(h.entry)}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run backtest</button></div>`}).join("")
+<div class="gain" style="color:${col(gain(h))}">${pct(gain(h))}</div>
+<dl class="path"><div><dt>Entry</dt><dd>$${fmt(h.entry)}</dd></div><div><dt>Current</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Exit</dt><dd class="exit">${h.avg===null?"No history":"$"+fmt(h.entry*(1+h.avg/100))}</dd></div></dl>
+<div class="track"><i style="width:${reached(h)}%"></i></div>
+<footer><small>Active from ${span(h).split(" – ")[0]}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run Backtest</button></div>`}).join("")
   ||(busy?"":`<p>${hits.length?"No coin matches your search.":"No fresh signals right now."}</p>`);
 }
 async function scan(){
@@ -197,7 +227,8 @@ async function scan(){
           const x=[n,n-1,n-2,n-3,n-4].find(j=>signal(d,j,dir));
           if(x===undefined) continue;
           const full=await candles(t.symbol,1300), tr=history(full,prep(full)), lt=tr.find(z=>z.up===up&&!z.open);
-          found.push({avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
+          const since=k.slice(x+1).concat(await get(`kline?category=spot&symbol=${t.symbol}&interval=D&limit=1`));
+          found.push({lo:Math.min(price,...since.map(c=>+c[3])),hi:Math.max(price,...since.map(c=>+c[2])),avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
           show();
         }
       }catch(e){failed++}
@@ -713,7 +744,7 @@ setInterval(async()=>{
   if(!hits.length||document.hidden) return;
   try{
     const last=new Map((await get("tickers?category=spot")).map(t=>[t.symbol,+t.lastPrice]));
-    hits.forEach(h=>h.price=last.get(h.s)||h.price);
+    hits.forEach(h=>{h.price=last.get(h.s)||h.price;h.lo=Math.min(h.lo,h.price);h.hi=Math.max(h.hi,h.price)});
     const top=$("list").scrollTop;show();$("list").scrollTop=top;refreshPosts();
     calc();
   }catch(e){}
