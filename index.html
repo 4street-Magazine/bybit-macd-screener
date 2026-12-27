@@ -135,6 +135,9 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
 const all=s=>document.querySelectorAll(s);
 let hits=[], busy=false;
+// USDT pairs only, skipping stablecoins: anything with USD in its name, plus those listed
+const STABLES=["DAI","FRAX","GHO","U","EURC","EURI","EURT","EURR","EURQ","AEUR","EUR","BRZ"];
+const tradable=s=>{const c=s.slice(0,-4);return s.endsWith("USDT")&&!c.includes("USD")&&!STABLES.includes(c)};
 async function get(path){
   const r=await fetch("https://api.bybit.com/v5/market/"+path);
   if(!r.ok) throw Error("HTTP "+r.status);
@@ -173,22 +176,32 @@ function signal(d,i,dir){
 const gain=h=>+((h.price/h.entry-1)*100*(h.side==="buy"?1:-1)).toFixed(1)||0;
 // How far the price has travelled from entry towards the exit, 0 to 100
 const reached=h=>h.avg?Math.max(0,Math.min(100,(h.price/h.entry-1)*1e4/h.avg)):0;
-const STAKE=1000, LEV=5;
-// Entry at the signal price, 0.1% fee each side. Liquidated once price has moved 1/LEV against the trade.
+const STAKE=1000, LEV=5, TARGET=15*LEV, GAP=5*LEV, ALLOW=2*LEV; // price target 15%, step 5%, allowance 2%, held here as % of the stake, before fees
+// Replays the trade hour by hour. TARGET turns harvest mode on; the stop sits ALLOW below the last GAP level hit and never moves back.
 function trade(h){
-  const buy=h.side==="buy",liq=h.entry*(buy?1-1/LEV:1+1/LEV),dead=buy?h.lo<=liq:h.hi>=liq;
-  const pnl=dead?-STAKE:Math.max(-STAKE,estProfit(h,STAKE*LEV));
-  return {liq,dead,pnl};
+  const buy=h.side==="buy",dir=buy?1:-1;
+  const at=r=>h.entry*(1+dir*r/100/LEV), roi=p=>(p/h.entry-1)*dir*100*LEV;
+  const net=p=>Math.max(-STAKE,estProfit({side:h.side,entry:h.entry,price:p},STAKE*LEV));
+  const liq=at(-100);let best=0,stop=null;
+  for(const [hi,lo] of [...h.path,[h.price,h.price]]){
+    const worst=roi(buy?lo:hi);
+    // the worse price is checked first, as the order inside an hour is unknown
+    if(stop!==null&&worst<=stop) return {liq,exit:at(stop),pnl:net(at(stop))};
+    if(stop===null&&worst<=-100) return {liq,dead:true,pnl:-STAKE};
+    best=Math.max(best,roi(buy?hi:lo));
+    if(best>=TARGET-1e-9) stop=TARGET+Math.floor((best-TARGET+1e-9)/GAP)*GAP-ALLOW;
+  }
+  return {liq,sl:stop===null?null:at(stop),pnl:net(h.price)};
 }
 const usd=n=>(n<0?"-$":"+$")+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 function drawTrades(){
   if(!hits.length){$("trades").innerHTML="<p>No signals yet.</p>";return}
   const list=hits.slice().sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>({h,...trade(h)})),total=list.reduce((a,t)=>a+t.pnl,0);
-  $("trades").innerHTML=`<div class="coin"><small>Total profit so far</small><div class="gain" style="color:${col(total)}">${usd(total)}</div><small>${list.length} trade${list.length>1?"s":""} · $${(list.length*STAKE).toLocaleString("en-US")} invested</small></div>`
-  +list.map(({h,liq,dead,pnl})=>`<div class="coin">
+  $("trades").innerHTML=`<div class="coin"><small>Total profit so far · target $${STAKE*LEV*TARGET/LEV/100}, step $${STAKE*GAP/100}, allowance $${STAKE*ALLOW/100}</small><div class="gain" style="color:${col(total)}">${usd(total)}</div><small>${list.length} trade${list.length>1?"s":""} · $${(list.length*STAKE).toLocaleString("en-US")} invested</small></div>`
+  +list.map(({h,liq,dead,exit,sl,pnl})=>`<div class="coin">
 <div class="top"><b>${h.s.slice(0,-4)}/USDT</b><span class="${h.side}">${h.side==="buy"?"Buy signal":"Sell signal"}</span></div>
-<div class="gain" style="color:${col(pnl)}">${usd(pnl)}<small>${dead?"Liquidated":pct(pnl/STAKE*100)}</small></div>
-<dl class="path"><div><dt>Entry</dt><dd>$${fmt(h.entry)}</dd></div><div><dt>Current</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Liquidation ≈</dt><dd style="color:var(--red)">$${fmt(liq)}</dd></div></dl>
+<div class="gain" style="color:${col(pnl)}">${usd(pnl)}<small>${dead?"Liquidated":(exit?"Closed · ":sl?"Harvest mode · ":"")+pct(pnl/STAKE*100)}</small></div>
+<dl class="path"><div><dt>Entry</dt><dd>$${fmt(h.entry)}</dd></div><div><dt>${exit?"Sold at":"Current"}</dt><dd>$${fmt(exit||h.price)}</dd></div><div><dt>${exit||sl?"Stop loss":"Liquidation ≈"}</dt><dd style="color:var(${exit||sl?"--amber":"--red"})">$${fmt(exit||sl||liq)}</dd></div></dl>
 <small>Active from ${span(h).split(" – ")[0]} · position $${(STAKE*LEV).toLocaleString("en-US")}</small></div>`).join("")
   +`<p>Signals still active only. Funding and borrowing costs are not included.</p>`;
 }
@@ -212,7 +225,7 @@ async function scan(){
     $("status").textContent="Loading pairs…";
     // every USDT pair with at least $1M 24h volume, busiest first
     const coins=(await get("tickers?category=spot"))
-      .filter(t=>t.symbol.endsWith("USDT")&&+t.turnover24h>=1e6)
+      .filter(t=>tradable(t.symbol)&&+t.turnover24h>=1e6)
       .sort((a,b)=>b.turnover24h-a.turnover24h);
     hits=found;show();
     $("bar").max=coins.length||1;$("nAll").textContent=coins.length;
@@ -227,8 +240,9 @@ async function scan(){
           const x=[n,n-1,n-2,n-3,n-4].find(j=>signal(d,j,dir));
           if(x===undefined) continue;
           const full=await candles(t.symbol,1300), tr=history(full,prep(full)), lt=tr.find(z=>z.up===up&&!z.open);
-          const since=k.slice(x+1).concat(await get(`kline?category=spot&symbol=${t.symbol}&interval=D&limit=1`));
-          found.push({lo:Math.min(price,...since.map(c=>+c[3])),hi:Math.max(price,...since.map(c=>+c[2])),avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
+          // hourly candles since the entry (the signal day's close), oldest first, for the stop and liquidation checks
+          const hours=(await get(`kline?category=spot&symbol=${t.symbol}&interval=60&limit=1000&start=${+k[x][0]+864e5}`)).reverse().map(c=>[+c[2],+c[3]]);
+          found.push({path:hours,avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
           show();
         }
       }catch(e){failed++}
@@ -375,7 +389,7 @@ $("amt").oninput=$("cc").oninput=calc;
 async function market(){
   if(document.hidden||$("market").hidden) return;
   try{
-    const top=(await get("tickers?category=spot")).filter(t=>t.symbol.endsWith("USDT")&&+t.lastPrice<1&&+t.turnover24h>=1e6).sort((a,b)=>b.price24hPcnt-a.price24hPcnt).slice(0,20);
+    const top=(await get("tickers?category=spot")).filter(t=>tradable(t.symbol)&&+t.lastPrice<1&&+t.turnover24h>=1e6).sort((a,b)=>b.price24hPcnt-a.price24hPcnt).slice(0,20);
     $("movers").innerHTML=top.map(t=>{const ch=+t.price24hPcnt*100;return `<div class="coin"><p class="kv"><b>${t.symbol.slice(0,-4)}/USDT</b><b>$${fmt(+t.lastPrice)}</b></p><p class="kv"><span style="color:${col(ch)}">${ch>0?"+":""}${ch.toFixed(2)}%</span></p></div>`}).join("");
   }catch(e){$("movers").innerHTML="<p>Couldn’t reach Bybit.</p>"}
 }
@@ -744,7 +758,7 @@ setInterval(async()=>{
   if(!hits.length||document.hidden) return;
   try{
     const last=new Map((await get("tickers?category=spot")).map(t=>[t.symbol,+t.lastPrice]));
-    hits.forEach(h=>{h.price=last.get(h.s)||h.price;h.lo=Math.min(h.lo,h.price);h.hi=Math.max(h.hi,h.price)});
+    hits.forEach(h=>{h.price=last.get(h.s)||h.price;h.path.push([h.price,h.price])});
     const top=$("list").scrollTop;show();$("list").scrollTop=top;refreshPosts();
     calc();
   }catch(e){}
@@ -756,7 +770,7 @@ async function season(){
     $("season").textContent=bull?"Bull":"Bear";$("season").style.color=bull?"var(--mint)":"var(--red)";
   }catch(e){}
 }
-get("tickers?category=spot").then(l=>$("pairs").innerHTML=l.filter(t=>t.symbol.endsWith("USDT")).map(t=>`<option value="${t.symbol.slice(0,-4)}">`).join("")).catch(()=>{});
+get("tickers?category=spot").then(l=>$("pairs").innerHTML=l.filter(t=>tradable(t.symbol)).map(t=>`<option value="${t.symbol.slice(0,-4)}">`).join("")).catch(()=>{});
 scan();season();setInterval(season,15*60*1000);
 </script>
 </body>
