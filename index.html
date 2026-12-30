@@ -98,6 +98,17 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 .post canvas.story{width:68%;margin:0 auto}
 .post canvas[hidden]{display:none}
 .vtabs{grid-template-columns:1fr 1fr;margin:14px 0 8px}#out.v .pl{display:none}#out:not(.v) .vl{display:none}.vc .vid{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.vid canvas.story,.vid video.story{width:68%;margin:10px auto;display:block;border-radius:12px;background:#0d0a24}.vid canvas[hidden],.vid video[hidden],.vid button[hidden]{display:none}.vid .tabs{margin-bottom:8px}
+#kbtn,#kopts button{display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-weight:600;color:#fff;cursor:pointer;border:1px solid #ffffff1f;background:#ffffff0d;border-radius:16px;padding:14px 16px}
+#kbtn{margin:8px 0;border-color:#ff2e9366;background:linear-gradient(135deg,#ff2e9326,#ffffff08)}
+#kdlg{box-sizing:border-box;position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:520px;max-height:85vh;overflow:auto;border:0;border-radius:28px 28px 0 0;background:#17131f;color:#fff;padding:10px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 48px #ff2e9340}
+#kdlg[open]{animation:kup .28s ease-out}
+#kdlg::backdrop{background:#000a;backdrop-filter:blur(4px)}
+#kdlg>i{display:block;width:44px;height:5px;border-radius:5px;background:#ffffff40;margin:0 auto}
+#kopts button{margin-top:8px}
+#kopts button.on{border-color:#ff2e93;background:#ff2e9333}
+#kopts small{opacity:.65}
+@keyframes kup{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){#kdlg[open]{animation:none}}
 </style>
 </head>
 <body>
@@ -105,8 +116,9 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <header><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#6d28ff"/><stop offset=".55" stop-color="#ff2e93"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g)"/><path d="M9 45c8 0 9-17 18-17s8 11 15 11 8-13 12-22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="54" cy="17" r="5" fill="#2bf5c4"/></svg><h1>TeQx</h1></header>
 <p>Crypto Trading Intelligence</p>
 <section id="signals">
-<div class="stats"><div>Signals<b id="nSig">0</b></div><div>Coins to scan<b id="nAll">–</b></div><div>Season<b id="season">–</b></div></div>
-<input id="q" type="search" placeholder="Search coin" aria-label="Search coin">
+<div class="stats"><div>Signals<b id="nSig">0</b></div><div>Pairs to scan<b id="nAll">–</b></div><div>Season<b id="season">–</b></div></div>
+<input id="q" type="search" placeholder="Search symbol" aria-label="Search symbol"><select id="kind" hidden><option value="">All markets</option><option value="crypto">Crypto</option><option value="forex">Forex</option><option value="commodity">Metals &amp; commodities</option><option value="stock">Stocks</option><option value="ETF">ETFs</option></select><button type="button" id="kbtn" aria-haspopup="dialog"><span>🌐 All markets</span><b>▾</b></button>
+<dialog id="kdlg" aria-label="Choose a market"><i></i><h3>Choose a market</h3><div id="kopts"></div></dialog>
 <p id="status" role="status">Starting scan…</p>
 <progress id="bar" value="0" max="1" aria-label="Scan progress"></progress>
 <div id="list"></div>
@@ -145,9 +157,29 @@ async function get(path){
   if(d.retCode!==0) throw Error(d.retMsg);
   return d.result.list;
 }
+// Forex, metals and other commodities, stocks and ETFs are Bybit USDT perpetuals (category=linear)
+const KINDS={forex:"Forex",commodity:"Metals & commodities",stock:"Stocks",ETF:"ETFs"}, TF=new Map();
+let tfDone=false;
+async function loadTF(){
+  if(tfDone) return;
+  try{
+    for(const type in KINDS)(await get(`instruments-info?category=linear&symbolType=${type}&limit=1000`))
+      .forEach(x=>{if(x.symbol.endsWith("USDT"))TF.set(x.symbol,type)});
+    tfDone=true;
+  }catch(e){}
+}
+const cat=s=>TF.has(s)?"linear":"spot";
+async function tickers(){
+  await loadTF();
+  const spot=await get("tickers?category=spot");
+  if(!TF.size) return spot;
+  const lin=await get("tickers?category=linear");
+  return spot.filter(t=>!TF.has(t.symbol)).concat(lin.filter(t=>TF.has(t.symbol)));
+}
 // Closed daily candles, oldest first. Bybit gives at most 1000 per request.
 async function candles(symbol,want){
-  const path=`kline?category=spot&symbol=${symbol}&interval=D&limit=1000`;
+  await loadTF();
+  const path=`kline?category=${cat(symbol)}&symbol=${symbol}&interval=D&limit=1000`;
   let page=await get(path), out=page.slice(1);
   while(page.length===1000&&out.length<want){
     page=await get(path+"&end="+(+out[out.length-1][0]-1));
@@ -211,12 +243,12 @@ function show(){
   drawTrades();
   const q=$("q").value.trim().toUpperCase();
   $("nSig").textContent=hits.length;if(!$("posts").hidden&&hits.length!==shown)drawPosts();
-  $("list").innerHTML=hits.filter(h=>h.s.includes(q)).sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>{const buy=h.side==="buy";return `<div class="coin">
+  $("list").innerHTML=hits.filter(h=>h.s.includes(q)&&(!$("kind").value||(TF.get(h.s)||"crypto")===$("kind").value)).sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>{const buy=h.side==="buy";return `<div class="coin">
 <div class="top"><i>${h.s.slice(0,1)}</i><b>${h.s.slice(0,-4)}/USDT</b><span class="${h.side}">${buy?"Buy signal":"Sell signal"}</span></div>
 <div class="gain" style="color:${col(gain(h))}">${pct(gain(h))}</div>
 <dl class="path"><div><dt>Entry</dt><dd>$${fmt(h.entry)}</dd></div><div><dt>Current</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Exit</dt><dd class="exit">${h.avg===null?"No history":"$"+fmt(h.entry*(1+h.avg/100))}</dd></div></dl>
 <div class="track"><i style="width:${reached(h)}%"></i></div>
-<footer><small>Active from ${span(h).split(" – ")[0]}${h.age<200?` · New coin, ${h.age}-day average`:""}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run Backtest</button></div>`}).join("")
+<footer><small>Active from ${span(h).split(" – ")[0]} · ${KINDS[TF.get(h.s)]||"Crypto"}${h.age<200?` · New listing, ${h.age}-day average`:""}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run Backtest</button></div>`}).join("")
   ||(busy?"":`<p>${hits.length?"No coin matches your search.":"No fresh signals right now."}</p>`);
 }
 async function scan(){
@@ -226,8 +258,8 @@ async function scan(){
   try{
     $("status").textContent="Loading pairs…";
     // every USDT pair with at least $1M 24h volume, busiest first
-    const coins=(await get("tickers?category=spot"))
-      .filter(t=>tradable(t.symbol)&&+t.turnover24h>=1e6)
+    const coins=(await tickers())
+      .filter(t=>(TF.has(t.symbol)||tradable(t.symbol))&&+t.turnover24h>=1e6)
       .sort((a,b)=>b.turnover24h-a.turnover24h);
     hits=found;show();
     $("bar").max=coins.length||1;$("nAll").textContent=coins.length;
@@ -243,7 +275,7 @@ async function scan(){
           if(x===undefined) continue;
           const full=await candles(t.symbol,1300), tr=history(full,prep(full)), lt=tr.find(z=>z.up===up&&!z.open);
           // hourly candles since the entry (the signal day's close), oldest first, for the stop and liquidation checks
-          const hours=(await get(`kline?category=spot&symbol=${t.symbol}&interval=60&limit=1000&start=${+k[x][0]+864e5}`)).reverse().map(c=>[+c[2],+c[3]]);
+          const hours=(await get(`kline?category=${cat(t.symbol)}&symbol=${t.symbol}&interval=60&limit=1000&start=${+k[x][0]+864e5}`)).reverse().map(c=>[+c[2],+c[3]]);
           found.push({path:hours,avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n],age:k.length});
           show();
         }
@@ -315,7 +347,7 @@ async function backtest(auto){
     if(k.length<MIN+1) throw Error("not enough history");
     const d=prep(k), trades=history(k,d);
     // today's unfinished candle counts towards the open trades
-    const live=(await get(`kline?category=spot&symbol=${coin}USDT&interval=D&limit=1`))[0];
+    const live=(await get(`kline?category=${cat(coin+"USDT")}&symbol=${coin}USDT&interval=D&limit=1`))[0];
     if(me!==run) return;
     trades.filter(t=>t.open).forEach(t=>{
       const v=+live[t.up?2:3];
@@ -367,7 +399,20 @@ setInterval(async()=>{
   if(refreshing||document.hidden||$("backtest").hidden) return;
   refreshing=true;await backtest(true);refreshing=false;
 },5000);
-$("q").oninput=show;
+$("q").oninput=$("kind").onchange=show;
+const ICONS={"":"🌐",crypto:"🪙",forex:"💱",commodity:"🥇",stock:"🏢",ETF:"📊"};
+const label=o=>ICONS[o.value]+" "+o.text;
+$("kbtn").onclick=()=>{
+  $("kopts").innerHTML=[...$("kind").options].map(o=>{const n=hits.filter(h=>!o.value||(TF.get(h.s)||"crypto")===o.value).length,on=o.value===$("kind").value;
+    return `<button type="button" data-v="${o.value}" class="${on?"on":""}" aria-pressed="${on}"><span>${label(o)}</span><small>${n} signal${n===1?"":"s"}${on?" ✓":""}</small></button>`}).join("");
+  $("kdlg").showModal();
+};
+$("kdlg").onclick=e=>{
+  const b=e.target.closest("[data-v]");
+  if(b){$("kind").value=b.dataset.v;$("kbtn").firstChild.textContent=label($("kind").selectedOptions[0]);show()}
+  if(b||e.target===$("kdlg")) $("kdlg").close();
+};
+
 $("list").onclick=e=>{
   const b=e.target.closest("[data-coin]");
   if(!b) return;
@@ -493,7 +538,7 @@ async function pathFor(h){
   const buy=h.side==="buy",dir=buy?1:-1,endMs=h.past?h.endTs:Date.now(),N=Math.max(1,h.past?h.days:activeDays(h)),gv=p=>(p/h.entry-1)*dir*100,end=gv(h.price);
   let g=null;
   try{
-    const l=await get(`kline?category=spot&symbol=${h.s}&interval=D&start=${h.ts}&end=${endMs}&limit=1000`);
+    const l=await get(`kline?category=${cat(h.s)}&symbol=${h.s}&interval=D&start=${h.ts}&end=${endMs}&limit=1000`);
     const c=l.slice().reverse().map(r=>+r[4]);
     if(c.length>=2)g=Array.from({length:N+1},(_,i)=>i===0?0:i===N?end:gv(c[Math.min(i,c.length-1)]));
   }catch(e){}
@@ -759,7 +804,7 @@ setInterval(market,5000);
 setInterval(async()=>{
   if(!hits.length||document.hidden) return;
   try{
-    const last=new Map((await get("tickers?category=spot")).map(t=>[t.symbol,+t.lastPrice]));
+    const last=new Map((await tickers()).map(t=>[t.symbol,+t.lastPrice]));
     hits.forEach(h=>{h.price=last.get(h.s)||h.price;h.path.push([h.price,h.price])});
     const top=$("list").scrollTop;show();$("list").scrollTop=top;refreshPosts();
     calc();
@@ -772,7 +817,7 @@ async function season(){
     $("season").textContent=bull?"Bull":"Bear";$("season").style.color=bull?"var(--mint)":"var(--red)";
   }catch(e){}
 }
-get("tickers?category=spot").then(l=>$("pairs").innerHTML=l.filter(t=>tradable(t.symbol)).map(t=>`<option value="${t.symbol.slice(0,-4)}">`).join("")).catch(()=>{});
+tickers().then(l=>$("pairs").innerHTML=l.filter(t=>TF.has(t.symbol)||tradable(t.symbol)).map(t=>`<option value="${t.symbol.slice(0,-4)}">`).join("")).catch(()=>{});
 scan();season();setInterval(season,15*60*1000);
 </script>
 </body>
