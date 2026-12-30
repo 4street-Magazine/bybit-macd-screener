@@ -159,15 +159,17 @@ const fmt=n=>n.toLocaleString("en-US",{maximumSignificantDigits:5});
 const day=t=>new Date(+t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
 const pct=n=>(n>0?"+":"")+n.toFixed(1)+"%";
 function ema(v,n){const k=2/(n+1);let p=v[0];return v.map(x=>p=x*k+p*(1-k))}
+// Fewest closed daily candles before a coin can signal (MACD 12/26/9 needs about 35)
+const MIN=35;
 function prep(k){
   const c=k.map(x=>+x[4]), slow=ema(c,26), m=ema(c,12).map((x,j)=>x-slow[j]), sig=ema(m,9);
   let sum=0;
-  const ma=c.map((x,i)=>{sum+=x;if(i>=200)sum-=c[i-200];return i>=199?sum/200:null});
+  const ma=c.map((x,i)=>{sum+=x;if(i>=200)sum-=c[i-200];return i>=MIN-1?sum/Math.min(i+1,200):null});
   return {c,m,sig,ma};
 }
 // True when candle i is a fresh signal
 function signal(d,i,dir){
-  if(i<199) return false;
+  if(i<MIN) return false;
   const {c,m,sig,ma}=d;
   return dir==="buy" ? m[i-1]<=sig[i-1]&&m[i]>sig[i]&&c[i]>ma[i]
                      : m[i-1]>=sig[i-1]&&m[i]<sig[i]&&c[i]<ma[i];
@@ -214,7 +216,7 @@ function show(){
 <div class="gain" style="color:${col(gain(h))}">${pct(gain(h))}</div>
 <dl class="path"><div><dt>Entry</dt><dd>$${fmt(h.entry)}</dd></div><div><dt>Current</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Exit</dt><dd class="exit">${h.avg===null?"No history":"$"+fmt(h.entry*(1+h.avg/100))}</dd></div></dl>
 <div class="track"><i style="width:${reached(h)}%"></i></div>
-<footer><small>Active from ${span(h).split(" – ")[0]}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run Backtest</button></div>`}).join("")
+<footer><small>Active from ${span(h).split(" – ")[0]}${h.age<200?` · New coin, ${h.age}-day average`:""}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run Backtest</button></div>`}).join("")
   ||(busy?"":`<p>${hits.length?"No coin matches your search.":"No fresh signals right now."}</p>`);
 }
 async function scan(){
@@ -236,13 +238,13 @@ async function scan(){
         for(const dir of ["buy","sell"]){
           const up=dir==="buy";
           // the signal must still hold today
-          if(n<199||(up?d.m[n]<=d.sig[n]||price<=d.ma[n]:d.m[n]>=d.sig[n]||price>=d.ma[n])) continue;
+          if(n<MIN||(up?d.m[n]<=d.sig[n]||price<=d.ma[n]:d.m[n]>=d.sig[n]||price>=d.ma[n])) continue;
           const x=[n,n-1,n-2,n-3,n-4].find(j=>signal(d,j,dir));
           if(x===undefined) continue;
           const full=await candles(t.symbol,1300), tr=history(full,prep(full)), lt=tr.find(z=>z.up===up&&!z.open);
           // hourly candles since the entry (the signal day's close), oldest first, for the stop and liquidation checks
           const hours=(await get(`kline?category=spot&symbol=${t.symbol}&interval=60&limit=1000&start=${+k[x][0]+864e5}`)).reverse().map(c=>[+c[2],+c[3]]);
-          found.push({path:hours,avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n]});
+          found.push({path:hours,avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n],age:k.length});
           show();
         }
       }catch(e){failed++}
@@ -260,7 +262,7 @@ const col=n=>n<0?"var(--red)":"var(--mint)";
 // Every past signal and its best price in the next 30 days, newest first
 function history(k,d){
   const trades=[];
-    for(let i=199;i<k.length;i++){
+    for(let i=MIN;i<k.length;i++){
       const up=signal(d,i,"buy");
       if(!up&&!signal(d,i,"sell")) continue;
       let at=i, best=d.c[i];
@@ -310,7 +312,7 @@ async function backtest(auto){
   if(!auto){tested="";$("out").textContent="Testing…"}
   try{
     const k=await candles(coin+"USDT",1300);
-    if(k.length<201) throw Error("not enough history");
+    if(k.length<MIN+1) throw Error("not enough history");
     const d=prep(k), trades=history(k,d);
     // today's unfinished candle counts towards the open trades
     const live=(await get(`kline?category=spot&symbol=${coin}USDT&interval=D&limit=1`))[0];
