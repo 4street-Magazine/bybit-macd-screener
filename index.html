@@ -156,7 +156,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <script>
 const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
 const all=s=>document.querySelectorAll(s);
-let hits=[], busy=false;
+let hits=[], busy=false, scanned=false;
 // USDT pairs only, skipping stablecoins: anything with USD in its name, plus those listed
 const STABLES=["DAI","FRAX","GHO","U","EURC","EURI","EURT","EURR","EURQ","AEUR","EUR","BRZ"];
 const tradable=s=>{const c=s.slice(0,-4);return s.endsWith("USDT")&&!c.includes("USD")&&!STABLES.includes(c)};
@@ -264,18 +264,18 @@ function show(){
 }
 async function scan(){
   busy=true;
-  const found=[], soon=[];
   let failed=0;
   try{
-    $("status").textContent="Loading pairs…";
-    // every USDT pair with at least $1M 24h volume, busiest first
+    if(!scanned) $("status").textContent="Loading pairs…";
+    // every USDT pair with at least $300K 24h volume, busiest first
     const coins=(await tickers())
-      .filter(t=>(TF.has(t.symbol)||tradable(t.symbol))&&+t.turnover24h>=1e6)
+      .filter(t=>(TF.has(t.symbol)||tradable(t.symbol))&&+t.turnover24h>=3e5)
       .sort((a,b)=>b.turnover24h-a.turnover24h);
-    hits=found;watch=soon;show();
+    show();
     $("bar").max=coins.length||1;$("nAll").textContent=coins.length;
     for(const [i,t] of coins.entries()){
-      $("status").textContent=`Scanning ${i+1} of ${coins.length}`;
+      const found=[], soon=[];
+      if(!scanned) $("status").textContent=`Scanning ${i+1} of ${coins.length}`;
       try{
         const k=await candles(t.symbol,400,true), d=prep(k), n=k.length-1, price=+k[n][4];
         for(const dir of ["buy","sell"]){
@@ -294,9 +294,17 @@ async function scan(){
           found.push({path:hours,avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:forming?seen.get(key):d.c[x],ma:d.ma[n],age:k.length});
           show();
         }
+        const had=hits.some(h=>h.s===t.symbol)||watch.some(w=>w.s===t.symbol);
+        hits=hits.filter(h=>h.s!==t.symbol).concat(found);
+        watch=watch.filter(w=>w.s!==t.symbol).concat(soon);
+        if(had||found.length||soon.length) show();
       }catch(e){failed++}
       $("bar").value=i+1;await wait(120);
     }
+    const active=new Set(coins.map(t=>t.symbol));
+    hits=hits.filter(h=>active.has(h.s));
+    watch=watch.filter(w=>active.has(w.s));
+    scanned=true;$("bar").hidden=true;
     $("status").textContent=failed?`${failed} of ${coins.length} coins couldn’t be loaded, so some signals may be missing.`:"";
   }catch(e){
     $("status").textContent=`Couldn’t reach Bybit (${e.message}). Check your connection or whether Bybit is blocked in your region.`;
@@ -772,7 +780,7 @@ const files=new Map(), frozen=new Map(), key=(h,f)=>h.s+h.side+h.ts+(f||"feed");
 let cards=[];
 function paint(k){k.shot=frozen.get(key(k.h,k.fmt))||{...k.h};(k.fmt==="feed"?drawPost:(a,b)=>drawStory(a,b,k.fmt==="tiktok"))(k.shot,k.cv[k.fmt])}
 // the shown image repaints with the latest price until it has been downloaded
-function refreshPosts(){if(!$("posts").hidden&&hits.length)cards.forEach(k=>{if(!frozen.has(key(k.h,k.fmt)))paint(k)})}
+function refreshPosts(){if(!$("posts").hidden&&hits.length)cards.forEach(k=>{k.h=hits.find(h=>key(h)===key(k.h))||k.h;if(!frozen.has(key(k.h,k.fmt)))paint(k)})}
 // Caption: the signal line and the hashtags
 function caption(h){
   const C=h.s.slice(0,-4),buy=h.side==="buy";
