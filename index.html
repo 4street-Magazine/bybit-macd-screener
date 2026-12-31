@@ -109,6 +109,16 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 #kopts small{opacity:.65}
 @keyframes kup{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){#kdlg[open]{animation:none}}
+.wc{--tone:var(--mint);padding:18px 16px 14px;border-radius:22px;background:radial-gradient(120% 70% at 100% 0,color-mix(in srgb,var(--tone) 20%,transparent),transparent 70%),var(--panel);border-color:color-mix(in srgb,var(--tone) 30%,transparent)}
+.wc.sell{--tone:var(--red)}.wc:hover{border-color:var(--tone)}
+.wc .wh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.wc .wh>div:last-child{text-align:right}
+.wc .wh b{display:block;font-size:1.35rem;font-weight:800}.wc .wh b span{font-size:.75rem;font-weight:400;color:var(--muted)}.wc .wh small{margin-top:2px}
+.wc .wr{display:grid;place-items:center;margin:14px 0 4px}.wc .wr>*{grid-area:1/1;text-align:center}
+.wc .wr svg{width:190px;height:190px;fill:none;stroke-width:10}.wc .wr circle{stroke:#ffffff1a}.wc .wr circle+circle{stroke:var(--tone);stroke-linecap:round}
+.wc .wr time{font-size:1.8rem;font-weight:800}.wc .wr small{margin-top:4px}
+.wc .wf{display:flex;align-items:center;gap:18px;margin-top:12px;padding-top:12px;border-top:1px solid #ffffff1a}
+.wc .wf small{margin:0 0 2px;font-size:.65rem}.wc .wf b{font-size:.95rem}
+.wc .wf .go{width:auto;margin:0 0 0 auto;padding:10px 16px;background:none;color:#fff;border:1px solid var(--tone);border-radius:30px}
 </style>
 </head>
 <body>
@@ -123,7 +133,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <progress id="bar" value="0" max="1" aria-label="Scan progress"></progress>
 <div id="list"></div>
 </section>
-<section id="market" hidden><p>Top 24h movers under $1</p><div id="movers"></div></section>
+<section id="market" hidden><p>Almost active, not signals yet</p><div id="movers"></div></section>
 <section id="backtest" hidden>
 <input id="bc" type="search" list="pairs" placeholder="Search coin, e.g. DOGE" aria-label="Search coin to backtest"><datalist id="pairs"></datalist>
 <button class="go" id="run">Run backtest</button>
@@ -141,7 +151,7 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 50px var(--panel) inset;-webkit-
 <p class="fine">TeQx is an information tool and does not provide financial advice. Signals, backtests and targets do not guarantee profit. Crypto prices are volatile and you can lose your money. Only trade what you can afford to lose.</p>
 <p class="fine">© 2026 Decriver Technologies</p>
 </section>
-<nav><button data-t="signals" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/></svg>Home</button><button data-t="market"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Trending</button><button data-t="backtest"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M4 4v4h4M12 8v4l3 2"/></svg>Backtest</button><button data-t="trade"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-4M20 16H6l3 4"/></svg>Trade</button><button data-t="calc"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>Calculator</button><button data-t="posts"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 9h.01"/></svg>My Posts</button></nav>
+<nav><button data-t="signals" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/></svg>Home</button><button data-t="market"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Watchlist</button><button data-t="backtest"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M4 4v4h4M12 8v4l3 2"/></svg>Backtest</button><button data-t="trade"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-4M20 16H6l3 4"/></svg>Trade</button><button data-t="calc"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>Calculator</button><button data-t="posts"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 9h.01"/></svg>My Posts</button></nav>
 </main>
 <script>
 const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -176,11 +186,12 @@ async function tickers(){
   const lin=await get("tickers?category=linear");
   return spot.filter(t=>!TF.has(t.symbol)).concat(lin.filter(t=>TF.has(t.symbol)));
 }
-// Closed daily candles, oldest first. Bybit gives at most 1000 per request.
-async function candles(symbol,want){
+// Daily candles, oldest first; closed ones only unless live is set. Bybit gives at most 1000 per request.
+const seen=new Map(); // price when a forming signal was first spotted
+async function candles(symbol,want,live){
   await loadTF();
   const path=`kline?category=${cat(symbol)}&symbol=${symbol}&interval=D&limit=1000`;
-  let page=await get(path), out=page.slice(1);
+  let page=await get(path), out=live?page:page.slice(1);
   while(page.length===1000&&out.length<want){
     page=await get(path+"&end="+(+out[out.length-1][0]-1));
     out=out.concat(page);
@@ -199,12 +210,12 @@ function prep(k){
   const ma=c.map((x,i)=>{sum+=x;if(i>=200)sum-=c[i-200];return i>=MIN-1?sum/Math.min(i+1,200):null});
   return {c,m,sig,ma};
 }
-// True when candle i is a fresh signal
+// True when candle i is a fresh signal: buy crosses below the zero line, sell crosses above it
 function signal(d,i,dir){
   if(i<MIN) return false;
   const {c,m,sig,ma}=d;
-  return dir==="buy" ? m[i-1]<=sig[i-1]&&m[i]>sig[i]&&c[i]>ma[i]
-                     : m[i-1]>=sig[i-1]&&m[i]<sig[i]&&c[i]<ma[i];
+  return dir==="buy" ? m[i-1]<=sig[i-1]&&m[i]>sig[i]&&m[i]<0&&sig[i]<0&&c[i]>ma[i]
+                     : m[i-1]>=sig[i-1]&&m[i]<sig[i]&&m[i]>0&&sig[i]>0&&c[i]<ma[i];
 }
 // Move in the signal's favour since entry, rounded first so zero never shows as -0.0%
 const gain=h=>+((h.price/h.entry-1)*100*(h.side==="buy"?1:-1)).toFixed(1)||0;
@@ -240,7 +251,7 @@ function drawTrades(){
   +`<p>Signals still active only. Funding and borrowing costs are not included.</p>`;
 }
 function show(){
-  drawTrades();
+  market();drawTrades();
   const q=$("q").value.trim().toUpperCase();
   $("nSig").textContent=hits.length;if(!$("posts").hidden&&hits.length!==shown)drawPosts();
   $("list").innerHTML=hits.filter(h=>h.s.includes(q)&&(!$("kind").value||(TF.get(h.s)||"crypto")===$("kind").value)).sort((a,b)=>b.ts-a.ts||b.vol-a.vol).map(h=>{const buy=h.side==="buy";return `<div class="coin">
@@ -248,12 +259,12 @@ function show(){
 <div class="gain" style="color:${col(gain(h))}">${pct(gain(h))}</div>
 <dl class="path"><div><dt>Entry</dt><dd>$${fmt(h.entry)}</dd></div><div><dt>Current</dt><dd>$${fmt(h.price)}</dd></div><div><dt>Exit</dt><dd class="exit">${h.avg===null?"No history":"$"+fmt(h.entry*(1+h.avg/100))}</dd></div></dl>
 <div class="track"><i style="width:${reached(h)}%"></i></div>
-<footer><small>Active from ${span(h).split(" – ")[0]} · ${KINDS[TF.get(h.s)]||"Crypto"}${h.age<200?` · New listing, ${h.age}-day average`:""}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run Backtest</button></div>`}).join("")
+<footer><small>Active from ${span(h).split(" – ")[0]} · ${KINDS[TF.get(h.s)]||"Crypto"}${h.ts+864e5>Date.now()?" · ⚡ Forming today, can still disappear":""}${h.age<200?` · New listing, ${h.age}-day average`:""}</small></footer><button class="go test" data-coin="${h.s.slice(0,-4)}">Run Backtest</button></div>`}).join("")
   ||(busy?"":`<p>${hits.length?"No coin matches your search.":"No fresh signals right now."}</p>`);
 }
 async function scan(){
   busy=true;
-  const found=[];
+  const found=[], soon=[];
   let failed=0;
   try{
     $("status").textContent="Loading pairs…";
@@ -261,22 +272,26 @@ async function scan(){
     const coins=(await tickers())
       .filter(t=>(TF.has(t.symbol)||tradable(t.symbol))&&+t.turnover24h>=1e6)
       .sort((a,b)=>b.turnover24h-a.turnover24h);
-    hits=found;show();
+    hits=found;watch=soon;show();
     $("bar").max=coins.length||1;$("nAll").textContent=coins.length;
     for(const [i,t] of coins.entries()){
       $("status").textContent=`Scanning ${i+1} of ${coins.length}`;
       try{
-        const k=await candles(t.symbol,400), d=prep(k), n=k.length-1, price=+t.lastPrice;
+        const k=await candles(t.symbol,400,true), d=prep(k), n=k.length-1, price=+k[n][4];
         for(const dir of ["buy","sell"]){
-          const up=dir==="buy";
+          const up=dir==="buy", eta=near(d,n,price,dir);
+          if(eta!==null){const full=await candles(t.symbol,1300), tr=history(full,prep(full));
+            soon.push({end:(Math.floor(Date.now()/864e5)+(eta<=1?1:2))*864e5,s:t.symbol,side:dir,price,eta,vol:+t.turnover24h,avg:average(tr,up),count:tr.filter(z=>z.up===up&&!z.open).length});market()}
           // the signal must still hold today
           if(n<MIN||(up?d.m[n]<=d.sig[n]||price<=d.ma[n]:d.m[n]>=d.sig[n]||price>=d.ma[n])) continue;
           const x=[n,n-1,n-2,n-3,n-4].find(j=>signal(d,j,dir));
           if(x===undefined) continue;
           const full=await candles(t.symbol,1300), tr=history(full,prep(full)), lt=tr.find(z=>z.up===up&&!z.open);
           // hourly candles since the entry (the signal day's close), oldest first, for the stop and liquidation checks
-          const hours=(await get(`kline?category=${cat(t.symbol)}&symbol=${t.symbol}&interval=60&limit=1000&start=${+k[x][0]+864e5}`)).reverse().map(c=>[+c[2],+c[3]]);
-          found.push({path:hours,avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:d.c[x],ma:d.ma[n],age:k.length});
+          const forming=+k[x][0]+864e5>Date.now(), key=t.symbol+dir+k[x][0];
+          if(forming&&!seen.has(key)) seen.set(key,price);
+          const hours=forming?[]:(await get(`kline?category=${cat(t.symbol)}&symbol=${t.symbol}&interval=60&limit=1000&start=${+k[x][0]+864e5}`)).reverse().map(c=>[+c[2],+c[3]]);
+          found.push({path:hours,avg:average(tr,up),days:avgDays(tr,up),last:lt?lt.move:null,side:dir,s:t.symbol,price,vol:+t.turnover24h,ts:+k[x][0],entry:forming?seen.get(key):d.c[x],ma:d.ma[n],age:k.length});
           show();
         }
       }catch(e){failed++}
@@ -287,7 +302,7 @@ async function scan(){
     $("status").textContent=`Couldn’t reach Bybit (${e.message}). Check your connection or whether Bybit is blocked in your region.`;
   }
   busy=false;show();
-  setTimeout(scan,15*60*1000);
+  setTimeout(scan,5*60*1000);
 }
 const box=rows=>`<div class="coin">${rows.map(([a,b,col])=>`<p class="kv"><span>${a}</span><b style="color:${col||"#fff"}">${b}</b></p>`).join("")}</div>`;
 const col=n=>n<0?"var(--red)":"var(--mint)";
@@ -421,6 +436,7 @@ $("list").onclick=e=>{
   $("backtest").scrollTop=0;
   backtest();
 };
+$("movers").onclick=$("list").onclick;
 $("cc").onfocus=()=>$("sigs").innerHTML=hits.map(h=>`<option value="${h.s.slice(0,-4)}">`).join("");
 function calc(){
   const coin=$("cc").value.trim().toUpperCase(), a=+$("amt").value, h=hits.find(x=>x.s===coin+"USDT");
@@ -433,12 +449,24 @@ function calc(){
   $("res").innerHTML=box([["Trade",buy?"Buy (long)":"Sell (short)"],["Entry price (now)","$"+fmt(h.price)],["Potential Exit","$"+fmt(h.price*r)],["Exit amount if reached","$"+fmt(a+profit)],["Profit if reached","$"+fmt(profit),col(profit)],["ROI after fees",(profit/a*100).toFixed(2)+"%",col(profit)]]);
 }
 $("amt").oninput=$("cc").oninput=calc;
-async function market(){
-  if(document.hidden||$("market").hidden) return;
-  try{
-    const top=(await get("tickers?category=spot")).filter(t=>tradable(t.symbol)&&+t.lastPrice<1&&+t.turnover24h>=1e6).sort((a,b)=>b.price24hPcnt-a.price24hPcnt).slice(0,20);
-    $("movers").innerHTML=top.map(t=>{const ch=+t.price24hPcnt*100;return `<div class="coin"><p class="kv"><b>${t.symbol.slice(0,-4)}/USDT</b><b>$${fmt(+t.lastPrice)}</b></p><p class="kv"><span style="color:${col(ch)}">${ch>0?"+":""}${ch.toFixed(2)}%</span></p></div>`}).join("");
-  }catch(e){$("movers").innerHTML="<p>Couldn’t reach Bybit.</p>"}
+// Watchlist: not crossed yet, right side of zero and the MA, and the gap closes within about 2 candles at its latest pace
+let watch=[];
+function near(d,n,price,dir){
+  if(n<MIN) return null;
+  const k=dir==="buy"?1:-1, gap=(d.sig[n]-d.m[n])*k, step=(d.sig[n-1]-d.m[n-1])*k-gap;
+  return d.m[n]*k<0&&d.sig[n]*k<0&&(price-d.ma[n])*k>0&&gap>0&&step>0&&gap<=2*step ? gap/step : null;
+}
+// Countdown to the daily candle close (00:00 UTC), one day later for the slower setups
+const left=end=>{const t=Math.max(0,Math.floor((end-Date.now())/1000));return [t/3600,t/60%60,t%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":")};
+// share of the countdown window still left, out of 100
+const arc=(end,span)=>Math.max(0,Math.min(100,(end-Date.now())/span*100)).toFixed(2)+" 100";
+setInterval(()=>{all("time[data-end]").forEach(el=>el.textContent=left(+el.dataset.end));all("[data-ring]").forEach(el=>el.setAttribute("stroke-dasharray",arc(+el.dataset.ring,+el.dataset.span)))},1000);
+function market(){
+  $("movers").innerHTML=watch.slice().sort((a,b)=>a.eta-b.eta||b.vol-a.vol).map(w=>{const buy=w.side==="buy",sym=w.s.slice(0,-4);
+    return `<div class="coin wc ${w.side}"><div class="wh"><div><b>${sym}<span> /USDT</span></b><small>${KINDS[TF.get(w.s)]||"Crypto"}</small></div><div><b>$${fmt(w.price)}</b><small>Price now</small></div></div>
+<div class="wr"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88"/><circle data-ring="${w.end}" data-span="${w.eta<=1?864e5:1728e5}" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="${arc(w.end,w.eta<=1?864e5:1728e5)}" transform="rotate(-90 100 100)"/></svg><div><time data-end="${w.end}">${left(w.end)}</time><small>to ${buy?"buy":"sell"} signal</small></div></div>
+<div class="wf"><div><small>Avg best move in 30 days</small><b>${w.avg===null?"–":pct(w.avg)}</b></div><button class="go test" data-coin="${sym}">Backtest</button></div></div>`}).join("")
+    ||`<p>${busy?"Scanning…":"Nothing close to active right now."}</p>`;
 }
 let shown=-1;
 const SAMPLES=[{s:"SOLUSDT",side:"buy",price:142.35,entry:138.2,avg:11.8,days:12,last:9.4,vol:84.2e6,ts:Date.now()-864e5},{s:"DOGEUSDT",side:"sell",price:.1612,entry:.1688,avg:-9.4,days:9,last:-7.6,vol:51.7e6,ts:Date.now()-2*864e5}];
@@ -540,7 +568,7 @@ async function pathFor(h){
   try{
     const l=await get(`kline?category=${cat(h.s)}&symbol=${h.s}&interval=D&start=${h.ts}&end=${endMs}&limit=1000`);
     const c=l.slice().reverse().map(r=>+r[4]);
-    if(c.length>=2)g=Array.from({length:N+1},(_,i)=>i===0?0:i===N?end:gv(c[Math.min(i,c.length-1)]));
+    if(c.length)g=Array.from({length:N+1},(_,i)=>i===0?0:i===N?end:gv(c[Math.min(i,c.length-1)]));
   }catch(e){}
   if(!g){
     // no market data (offline): a smooth path from entry to the end price
@@ -800,7 +828,6 @@ all("nav button").forEach(b=>b.onclick=()=>{
   all("main>section").forEach(x=>x.hidden=x.id!==b.dataset.t);
   market();drawPosts();
 });
-setInterval(market,5000);
 setInterval(async()=>{
   if(!hits.length||document.hidden) return;
   try{
